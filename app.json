@@ -1,0 +1,96 @@
+{
+  "expo": {
+    "name": "DalloPay Seeker",
+    "slug": "dallopay-seeker-mobile",
+    "description": "Scan, Check & Tap-to-Pay on Solana. Pay KRW/USD-priced merchant QR codes and NFC tags with SOL or USDC at live CoinGecko rates, and safety-check any SPL token before you buy.",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "dallopay",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#070B14",
+    "primaryColor": "#14F195",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "app.dallopay.seeker"
+    },
+    "android": {
+      "package": "app.dallopay.seeker",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#070B14",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "backgroundImage": "./assets/images/android-icon-background.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+      },
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.NFC"
+      ],
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.RECORD_AUDIO"
+      ],
+      "predictiveBackGestureEnabled": false,
+      "intentFilters": [
+        {
+          "action": "android.nfc.action.NDEF_DISCOVERED",
+          "category": [
+            "DEFAULT"
+          ],
+          "data": [
+            {
+              "scheme": "dallopay"
+            }
+          ]
+        }
+      ]
+    },
+    "web": {
+      "output": "static",
+      "favicon": "./assets/images/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-dev-client",
+        {
+          "showMenuAtLaunch": false,
+          "skipOnboarding": true
+        }
+      ],
+      "expo-font",
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 180,
+          "resizeMode": "contain",
+          "backgroundColor": "#070B14"
+        }
+      ],
+      "expo-status-bar",
+      "expo-web-browser",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "DalloPay uses the camera to scan merchant payment QR codes and token addresses.",
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": true
+        }
+      ],
+      [
+        "react-native-nfc-manager",
+        {
+          "nfcPermission": "DalloPay uses NFC for tap-to-pay merchant tags."
+        }
+      ],
+      "expo-build-properties",
+      "./plugins/with-nfc-tap-to-pay"
+    ],
+    "experiments": {
+      "reactCompiler": true,
+      "typedRoutes": true
+    }
+  }
+}

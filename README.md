@@ -1,0 +1,159 @@
+# DalloPay Seeker — Scan, Check & Tap-to-Pay on Solana
+
+> **⬇️ Download the APK:** **[dallopay-seeker-v1.0.0.apk](https://github.com/Xx1132/dallopay-seeker-mobile/releases/latest/download/dallopay-seeker-v1.0.0.apk)** · [All releases](https://github.com/Xx1132/dallopay-seeker-mobile/releases)
+>
+> A native Android app (Expo / React Native, **not** a WebView or PWA) for the **Solana Mobile × CoinGecko, Seeker Mobile Apps** track.
+> 🆕 **Built from scratch on 2026-12-07**, after the 2026-12-01 cutoff, with `npx solana-mobile@latest create` (template `expo-web3js-minimal`).
+
+DalloPay turns a phone into a crypto checkout, and the flow only works on a phone:
+
+1. **Scan** a merchant QR code with the camera, or **tap** an NFC tag. The price is in **KRW or USD**.
+2. **Check**: DalloPay converts it to SOL or USDC at the **live CoinGecko rate**. It also checks pool liquidity and slippage. You can grade any SPL token from SAFE to HIGH RISK before you buy ("Scan before you buy").
+3. **Pay** with your own wallet through **Mobile Wallet Adapter** (`signAndSendTransactions`) on Solana **Devnet**. The order memo is recorded on-chain.
+
+| Home | Scan & Pay | Pay | Token Check |
+|---|---|---|---|
+| ![home](docs/screenshots/home.png) | ![scan](docs/screenshots/scan.png) | ![pay](docs/screenshots/pay.png) | ![check](docs/screenshots/check.png) |
+
+---
+
+## Features
+
+| | |
+|---|---|
+| 📷 **Camera QR scan** | `expo-camera` barcode scanner. It reads DalloPay requests (`dallopay://pay?...`), Solana Pay `solana:` URLs and bare token addresses |
+| 📶 **NFC Tap-to-Pay** | A merchant writes a payment request to any NDEF sticker (`react-native-nfc-manager`). The customer taps the sticker, and an `NDEF_DISCOVERED` intent filter opens the app straight into checkout |
+| 💱 **Live fiat → crypto quote** | CoinGecko Simple Price (KRW/USD ↔ SOL/USDC/SKR). The quote is locked for 30 seconds with a countdown and refreshes automatically |
+| 🛡️ **Token safety score** | Combines several onchain checks into a 0–100 score with plain-language badges:<br>• mint and freeze authority<br>• honeypot flag<br>• share held by the top 10 holders, and holder count<br>• pool liquidity<br>• sell pressure (buys vs sells over 1 h and 24 h)<br>• sharp 24 h price drop<br>• GeckoTerminal (GT) trust score |
+| 💧 **Slippage simulator** | Estimates price impact for your trade size against the deepest Solana pool (constant-product formula) |
+| 🔐 **MWA payments** | `connect` → `signAndSendTransactions` → confirmation on Devnet. Pays with a SOL `SystemProgram.transfer` or a USDC `transferChecked` (creating the merchant's token account if needed), plus an SPL Memo |
+| 🪪 **Seeker Genesis Token** | Sign-In With Solana (SIWS) through MWA `signIn`. The **server** verifies the signature and checks the wallet for a Seeker Genesis Token (SGT) with `@solana-mobile/skr-genesis-token` |
+| 🏪 **Merchant mode** | Charge in ₩ or $ and get a QR code, an NFC tag or a link. "Pay it here" runs the full flow on a single device |
+| 📈 **Home dashboard** | Wallet balance in ₩, live SOL/USDC/SKR rates with 24 h change, and payment history with **spend PnL**: what the coins you spent are worth now compared with checkout time |
+
+---
+
+## How the CoinGecko API is used
+
+The app **never holds a CoinGecko key**. Every call goes through a small **Cloudflare Worker proxy** in `/proxy`. The Analyst key exists only as a Worker secret.
+
+```
+ Android app (APK)                    Cloudflare Worker (proxy/)                 CoinGecko
+ ─────────────────                    ──────────────────────────                 ─────────
+ fetch(PROXY/cg/simple/price?…)  ──▶  path allow-list (regex per route)
+                                      query-param allow-list
+                                      edge cache (20 s – 5 min per route)  ──▶  pro-api.coingecko.com/api/v3
+                                      + header x-cg-pro-api-key (secret)   ◀──
+                                 ◀──  JSON (+ x-powered-by: CoinGecko API)
+```
+
+The proxy is deployed at `https://dallopay-seeker-proxy.nanna5934.workers.dev` ([`/health`](https://dallopay-seeker-proxy.nanna5934.workers.dev/health)). Paths that are not on the allow-list return `403`.
+
+| Endpoint (via `/cg/…`) | Where it is used | What it provides |
+|---|---|---|
+| `GET /simple/price?ids=solana,usd-coin,seeker&vs_currencies=krw,usd&include_24hr_change=true` | Home, Pay, Merchant | KRW/USD ↔ SOL/USDC conversion, live rates, spend PnL |
+| `GET /onchain/networks/solana/tokens/{mint}/info` | Token Check | Mint and freeze authority, honeypot flag, holder count and distribution, GT score |
+| `GET /onchain/networks/solana/tokens/{mint}` | Token Check | Price, market cap or FDV |
+| `GET /onchain/networks/solana/tokens/{mint}/pools` | Token Check, Pay | Top Solana pools: reserves, 24 h volume, buys vs sells over 1 h and 24 h, price change. Feeds the slippage and sell-pressure badges |
+| `GET /onchain/networks/solana/tokens/{mint}/top_holders` | Token Check | Share held by the top 10 holders (falls back to the `/info` distribution) |
+| `GET /onchain/simple/networks/solana/token_price/{mint}` | Client helper | USD price of any SPL token |
+
+Every screen that shows CoinGecko data carries a **"Powered by CoinGecko API"** attribution that links to [coingecko.com/en/api](https://www.coingecko.com/en/api).
+
+Code: [`lib/coingecko.ts`](lib/coingecko.ts) is the client, [`lib/safety.ts`](lib/safety.ts) does the scoring and [`proxy/src/index.js`](proxy/src/index.js) is the Worker.
+
+## How Solana Mobile is used
+
+- **Template:** created with `npx solana-mobile@latest create dallopay-seeker-mobile -t expo-web3js-minimal`. The official Solana Mobile agent skills are in `.agents/skills`.
+- **Mobile Wallet Adapter** (`@wallet-ui/react-native-web3js`):
+  - `connect()` opens the installed wallet: Seeker Wallet, Phantom, Solflare or the MWA **fakewallet**.
+  - `signAndSendTransactions()` sends a v0 transaction with the transfer and memo ([`lib/pay.ts`](lib/pay.ts), [`app/pay.tsx`](app/pay.tsx)).
+  - `signIn()` handles the Seeker Genesis Token check. The identity URI is `https://dallopay.app`.
+- **Seeker Genesis Token**, following the official `seeker-genesis-token` skill:
+  1. `POST /seeker/nonce`: the Worker issues the full sign-in payload. It is HMAC-signed, `chainId` is fixed to `solana:mainnet`, and it expires after 5 minutes.
+  2. The app calls MWA `signIn({...payload, address})`.
+  3. `POST /seeker/verify`: the Worker checks the HMAC and the expiry. It then runs `verifySignIn` with the public key **derived from the address**, never taken from the request. Finally it calls `getSeekerGenesisTokens()` on mainnet. If the RPC fails, it returns 503 rather than "not a Seeker".
+- **Seeker detection:** a "Seeker" chip appears when `Platform.constants` reports Solana Mobile hardware. This is only a UI hint; entitlement is decided on the server.
+- **SKR:** the live SKR price is on Home, and SKR (`SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3`) is one tap away in Token Check.
+- **Camera and NFC:** `expo-camera` scans QR codes, and `react-native-nfc-manager` reads and writes NDEF URI records. A config plugin ([`plugins/with-nfc-tap-to-pay.js`](plugins/with-nfc-tap-to-pay.js)) corrects the `android.nfc.action.NDEF_DISCOVERED` intent filter so that tapping a tag opens checkout.
+- **dApp Store readiness:** `app.json` sets:
+  - package `app.dallopay.seeker` with `versionCode` 1
+  - adaptive and monochrome icons, plus a 512 px store icon (`assets/images/store-icon-512.png`)
+  - a dark splash screen and the app description
+  - camera and NFC permission strings
+
+## Setup
+
+Requires Node 20+, JDK 17 and the Android SDK. You can also just install the APK.
+
+```bash
+git clone https://github.com/Xx1132/dallopay-seeker-mobile && cd dallopay-seeker-mobile
+npm install
+cp .env.example .env            # only EXPO_PUBLIC_PROXY_URL; no secrets
+npx expo prebuild -p android
+cd android && ./gradlew assembleRelease   # -> app/build/outputs/apk/release/app-release.apk
+```
+
+### Proxy (Cloudflare Worker)
+
+```bash
+cd proxy && npm install
+npx wrangler secret put COINGECKO_API_KEY        # Analyst/Pro key, stored only in Cloudflare
+npx wrangler secret put SIWS_SECRET              # any random string of 32+ bytes
+npx wrangler secret put SOLANA_MAINNET_RPC_URL   # optional; public RPCs block Workers, so set this for the SGT lookup
+npx wrangler deploy
+PROXY_URL=https://<your-worker>.workers.dev node test/siws-e2e.mjs   # end-to-end checks
+```
+
+`.env.example` and `proxy/.dev.vars.example` contain **no keys**. `.env`, `.dev.vars` and keystore files are gitignored.
+
+### Try the full flow on an emulator (no Seeker needed)
+
+```bash
+npx solana-mobile@latest emulator start
+npx solana-mobile@latest device install fakewallet     # official MWA test wallet
+adb install dallopay-seeker-v1.0.0.apk
+```
+
+1. **Home**: tap Connect Wallet and approve in fakewallet, then tap **Airdrop 1 SOL**.
+2. **Scan & Pay**: tap **Demo ₩4,500** to load a request priced in won.
+3. **Pay**: check the live quote and slippage, tap **Pay**, and approve in the wallet. Once the transaction confirms on Devnet you get an Explorer link.
+4. **Token Check**: tap BONK, JUP, WIF or SKR to see the safety grade, badges, pools, holders and slippage simulator.
+5. **Merchant**: enter ₩12,000 to create a QR code and NFC tag, then tap **Pay it here**.
+
+## Architecture
+
+```
+app/(tabs)/index.tsx     Home: wallet, SGT verify, live rates, payments + spend PnL
+app/(tabs)/scan.tsx      Camera QR + NFC tap + demo/paste
+app/(tabs)/check.tsx     "Scan before you buy" safety report
+app/(tabs)/merchant.tsx  Fiat-priced QR / NFC tag generator
+app/pay.tsx              Live quote → MWA signAndSendTransactions → confirm
+lib/coingecko.ts         proxy client (no key)
+lib/safety.ts            pure scoring + price-impact math
+lib/payment-request.ts   dallopay:// and solana: parsing/building
+lib/pay.ts               SOL / USDC transfer + memo tx builder
+lib/nfc.ts               NDEF read/write
+hooks/use-seeker.ts      SIWS + server-side SGT verification
+proxy/                   Cloudflare Worker: CoinGecko proxy + SIWS/SGT verifier
+```
+
+## Built after 2026-12-01
+
+The repository, app, proxy and APK were all **first created on 2026-12-07** for this hackathon:
+- The Expo project was generated with `solana-mobile create` that day.
+- All commits are dated 2026-12-07 or later.
+- The Worker was first deployed on 2026-12-07.
+
+No code was brought over from earlier DalloPay projects.
+
+## Security
+
+- The CoinGecko key exists only as a Cloudflare Worker secret. The APK contains nothing but the public proxy URL.
+- The proxy accepts only allow-listed paths and query parameters, and its edge cache protects the API rate limit.
+- SIWS payloads are issued by the server and HMAC-signed, and the verifying key is derived from the address. Signatures from other keys and tampered payloads are rejected, as tested in [`proxy/test/siws-e2e.mjs`](proxy/test/siws-e2e.mjs).
+- All payments run on **Devnet**.
+
+## License
+
+MIT

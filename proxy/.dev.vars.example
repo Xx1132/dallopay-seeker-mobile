@@ -1,0 +1,4 @@
+# Copy to .dev.vars for `wrangler dev`. Never commit .dev.vars.
+COINGECKO_API_KEY=
+SIWS_SECRET=
+SOLANA_MAINNET_RPC_URL=

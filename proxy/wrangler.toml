@@ -1,0 +1,14 @@
+name = "dallopay-seeker-proxy"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+
+[vars]
+COINGECKO_TIER = "pro"          # "pro" for Analyst/Pro keys, "demo" for a Demo key
+SIWS_DOMAIN = "dallopay.app"
+
+# Secrets (never committed):
+#   npx wrangler secret put COINGECKO_API_KEY
+#   npx wrangler secret put SIWS_SECRET
+#   npx wrangler secret put SOLANA_MAINNET_RPC_URL   (optional)

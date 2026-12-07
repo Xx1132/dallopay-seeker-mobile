@@ -1,0 +1,19 @@
+{
+  "name": "dallopay-seeker-proxy",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "node --test test/"
+  },
+  "dependencies": {
+    "@solana-mobile/skr-genesis-token": "latest",
+    "@solana/kit": "latest",
+    "@solana/wallet-standard-util": "latest"
+  },
+  "devDependencies": {
+    "wrangler": "latest"
+  }
+}
