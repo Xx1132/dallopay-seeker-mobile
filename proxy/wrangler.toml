@@ -5,7 +5,7 @@ compatibility_flags = ["nodejs_compat"]
 workers_dev = true
 
 [vars]
-COINGECKO_TIER = "pro"          # "pro" for Analyst/Pro keys, "demo" for a Demo key
+COINGECKO_TIER = "demo"          # "pro" for Analyst/Pro keys, "demo" for a Demo key
 SIWS_DOMAIN = "dallopay.app"
 
 # Secrets (never committed):

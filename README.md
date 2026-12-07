@@ -35,7 +35,7 @@ DalloPay turns a phone into a crypto checkout, and the flow only works on a phon
 
 ## How the CoinGecko API is used
 
-The app **never holds a CoinGecko key**. Every call goes through a small **Cloudflare Worker proxy** in `/proxy`. The Analyst key exists only as a Worker secret.
+The app **never holds a CoinGecko key**. Every call goes through a small **Cloudflare Worker proxy** in `/proxy`. The key exists only as a Worker secret. The proxy works with an Analyst/Pro key (`COINGECKO_TIER = "pro"`, `pro-api.coingecko.com`) or a free Demo key (`COINGECKO_TIER = "demo"`, `api.coingecko.com`). The hosted proxy currently runs on a **Demo** key. `top_holders` is an Analyst-only endpoint, so on a Demo key the app falls back to the holder distribution from `/info`.
 
 ```
  Android app (APK)                    Cloudflare Worker (proxy/)                 CoinGecko
@@ -98,7 +98,7 @@ cd android && ./gradlew assembleRelease   # -> app/build/outputs/apk/release/app
 
 ```bash
 cd proxy && npm install
-npx wrangler secret put COINGECKO_API_KEY        # Analyst/Pro key, stored only in Cloudflare
+npx wrangler secret put COINGECKO_API_KEY        # Analyst/Pro or Demo key, stored only in Cloudflare (set COINGECKO_TIER in wrangler.toml to match)
 npx wrangler secret put SIWS_SECRET              # any random string of 32+ bytes
 npx wrangler secret put SOLANA_MAINNET_RPC_URL   # optional; public RPCs block Workers, so set this for the SGT lookup
 npx wrangler deploy
