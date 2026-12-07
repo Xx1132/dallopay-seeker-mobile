@@ -157,3 +157,9 @@ No code was brought over from earlier DalloPay projects.
 ## License
 
 MIT
+
+## Build & verification log
+
+- **Release APK**: built by GitHub Actions ([`android-release.yml`](.github/workflows/android-release.yml)) from tag `v1.0.0`. The workflow runs `tsc`, `expo lint`, `expo prebuild` and `gradlew assembleRelease` (arm64-v8a, armeabi-v7a, x86_64), then checks that the bundle has no CoinGecko key header. The full Gradle log (`build-release.log`, `BUILD SUCCESSFUL`) is attached to the Release.
+- **Proxy**: `/health` returns `coingecko.ok: true`. Paths outside the allow-list return `403`. `node proxy/test/siws-e2e.mjs` confirms that the server accepts a valid SIWS signature and rejects wrong-key signatures, replays and tampered payloads.
+- **On device**: the release APK installs and runs on an Android 15 emulator. Live CoinGecko rates, Token Check, the fiat→SOL quote and the camera scanner were all exercised; the screenshots above come from that run. `Connect Wallet` opens the MWA fakewallet (`com.solana.mobilewalletadapter.fakewallet`).
