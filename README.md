@@ -105,6 +105,8 @@ npx wrangler deploy
 PROXY_URL=https://<your-worker>.workers.dev node test/siws-e2e.mjs   # end-to-end checks
 ```
 
+**Seeker Genesis Token RPC.** The verifier tries `SOLANA_MAINNET_RPC_URL` first (one URL or a comma-separated list), then a chain of keyless public nodes (`api.mainnet-beta.solana.com`, `api.mainnet.solana.com`, PublicNode, OMNIA), each with an 8 s timeout. Tested from a Worker on 2026-12-08, every keyless public node refused Cloudflare egress (403 "IP blocked", 429, or "chain not on free plan"). So the live SGT lookup needs a free dedicated endpoint, e.g. `https://mainnet.helius-rpc.com/?api-key=<free key>`. Until one is set, `/seeker/verify` still checks the SIWS signature and returns `503 {verified:true, error:"rpc_unavailable"}`, so an RPC outage is never reported as "not a Seeker owner".
+
 `.env.example` and `proxy/.dev.vars.example` contain **no keys**. `.env`, `.dev.vars` and keystore files are gitignored.
 
 ### Try the full flow on an emulator (no Seeker needed)

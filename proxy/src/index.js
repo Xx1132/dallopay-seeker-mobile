@@ -48,10 +48,26 @@ const ALLOWED_QUERY = new Set([
 ])
 
 const SIWS_TTL_MS = 5 * 60 * 1000
+// Keyless public mainnet endpoints, tried in order after SOLANA_MAINNET_RPC_URL.
+// Many of them throttle or block datacenter IPs (Cloudflare egress included), so a
+// dedicated endpoint (Helius / QuickNode / Alchemy free tier) set as a secret is the
+// production path; these keep the check alive whenever a public node does answer.
 const MAINNET_FALLBACK_RPCS = [
   'https://api.mainnet-beta.solana.com',
+  'https://api.mainnet.solana.com',
   'https://solana-rpc.publicnode.com',
+  'https://endpoints.omniatech.io/v1/sol/mainnet/public',
 ]
+const RPC_TIMEOUT_MS = 8000
+
+/** SOLANA_MAINNET_RPC_URL may hold one URL or a comma-separated list. */
+function mainnetRpcChain(env) {
+  const own = String(env.SOLANA_MAINNET_RPC_URL || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+  return [...new Set([...own, ...MAINNET_FALLBACK_RPCS])]
+}
 const usedNonces = new Map() // best-effort replay guard per isolate (HMAC + expiry is the hard guard)
 
 export default {
@@ -208,12 +224,13 @@ async function verifySeeker(request, env) {
   for (const [n, t] of usedNonces) if (Date.now() - t > SIWS_TTL_MS) usedNonces.delete(n)
 
   // A dedicated RPC (secret) first; public endpoints as fallbacks (some block datacenter IPs).
-  const endpoints = [env.SOLANA_MAINNET_RPC_URL, ...MAINNET_FALLBACK_RPCS].filter(Boolean)
   let mints
   let lastErr
-  for (const endpoint of endpoints) {
+  for (const endpoint of mainnetRpcChain(env)) {
     try {
-      const tokens = await getSeekerGenesisTokens(createSolanaRpc(endpoint), toAddress(address))
+      const tokens = await getSeekerGenesisTokens(createSolanaRpc(endpoint), toAddress(address), {
+        abortSignal: AbortSignal.timeout(RPC_TIMEOUT_MS),
+      })
       mints = tokens.map((t) => String(t.mint))
       break
     } catch (e) {
