@@ -2,6 +2,8 @@
 
 > **⬇️ Download the APK:** **[dallopay-seeker-v1.0.0.apk](https://github.com/Xx1132/dallopay-seeker-mobile/releases/latest/download/dallopay-seeker-v1.0.0.apk)** · [All releases](https://github.com/Xx1132/dallopay-seeker-mobile/releases)
 >
+> **▶️ Demo video (2:56, 1080p, English narration):** **[seeker-demo.mp4](https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.0.0/seeker-demo.mp4)** (also in [`docs/seeker-demo.mp4`](docs/seeker-demo.mp4)). Scenes tagged *REAL APK SCREEN* are captures of the release APK on an Android emulator. Scenes tagged *ILLUSTRATED FLOW* (wallet approval, airdrop, ₩12,000 merchant QR, payment success) are motion-graphics mockups of the same flow, because the 8 GB build host could not run the emulator and a wallet at once for screen recording.
+>
 > A native Android app (Expo / React Native, **not** a WebView or PWA) for the **Solana Mobile × CoinGecko, Seeker Mobile Apps** track.
 > 🆕 **Built from scratch on 2026-12-07**, after the 2026-12-01 cutoff, with `npx solana-mobile@latest create` (template `expo-web3js-minimal`).
 
