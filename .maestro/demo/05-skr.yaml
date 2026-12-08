@@ -1,4 +1,4 @@
-# Scene 5: recipient by name: Scan tab text input -> Send screen resolves lorena.skr on mainnet
+# Scene 5: pay by name. Home -> Send -> type lorena.skr -> resolved on Solana mainnet (AllDomains)
 appId: app.dallopay.seeker
 ---
 - repeat:
@@ -9,24 +9,33 @@ appId: app.dallopay.seeker
       - back
       - waitForAnimationToEnd:
           timeout: 1500
-- tapOn: "Scan & Pay"
-- extendedWaitUntil:
-    visible: "Scan & Pay"
+- tapOn: "Home"
+- scrollUntilVisible:
+    element: "Send to name.skr / .sol"
+    direction: DOWN
     timeout: 15000
-- runFlow:
-    when:
-      visible: "Allow camera"
-    commands:
-      - tapOn: "Allow camera"
-      - runFlow:
-          when:
-            visible: "(?i)while using the app|(?i)only this time|(?i)allow"
-          commands:
-            - tapOn: "(?i)while using the app|(?i)only this time|(?i)allow"
-- tapOn: "dallopay:// link, name.skr, or token address"
+- tapOn: "Send to name.skr / .sol"
+- extendedWaitUntil:
+    visible: ".skr · .sol names"
+    timeout: 15000
+- tapOn:
+    text: "name.skr, name.sol or address"
+    optional: true
 - inputText: "lorena.skr"
 - hideKeyboard
-- tapOn: "Open"
+- runFlow:
+    when:
+      notVisible: "AllDomains.*"
+    commands:
+      - extendedWaitUntil:
+          visible: "AllDomains.*"
+          timeout: 20000
+          optional: true
+- runFlow:
+    when:
+      notVisible: "AllDomains.*"
+    commands:
+      - tapOn: "lorena.skr"
 - extendedWaitUntil:
     visible: "AllDomains.*"
     timeout: 45000
