@@ -293,7 +293,7 @@ export default function PayScreen() {
       <SafeAreaView style={{ flex: 1, backgroundColor: C.bg, padding: 16, gap: 12 }}>
         <H2>Invalid payment request</H2>
         <Sub>{parsed.kind === 'invalid' ? parsed.reason : 'Unknown'}</Sub>
-        <Button title="Back" onPress={() => router.back()} />
+        <Button title="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
       </SafeAreaView>
     )
   }
@@ -339,7 +339,7 @@ export default function PayScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
       <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}>
         <Row style={{ justifyContent: 'space-between' }}>
-          <Pressable onPress={() => router.back()} hitSlop={12}>
+          <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close">
             <Ionicons name="close" size={28} color={C.text} />
           </Pressable>
           <Chip text={`Solana ${selectedNetwork.label}`} icon="git-network" color={C.purple} />

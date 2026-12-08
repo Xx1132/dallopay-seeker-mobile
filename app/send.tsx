@@ -37,7 +37,7 @@ export default function SendScreen() {
         keyboardShouldPersistTaps="handled"
       >
         <Row style={{ justifyContent: 'space-between' }}>
-          <Pressable onPress={() => router.back()} hitSlop={12}>
+          <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close">
             <Ionicons name="close" size={28} color={C.text} />
           </Pressable>
           <Chip text=".skr · .sol names" icon="at" color={C.green} />

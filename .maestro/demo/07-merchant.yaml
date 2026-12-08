@@ -1,14 +1,31 @@
 # Scene 7: merchant QR + NFC tag + POS wait (fiat price, live CoinGecko rate)
+# After the NFC cold start, checkout is the only screen: its close button goes home.
 appId: app.dallopay.seeker
 ---
+- runFlow:
+    when:
+      visible: "Close"
+    commands:
+      - tapOn: "Close"
+      - waitForAnimationToEnd:
+          timeout: 2000
 - repeat:
     while:
       notVisible: "Scan & Pay"
-    times: 4
+    times: 3
     commands:
       - back
       - waitForAnimationToEnd:
           timeout: 1500
+- runFlow:
+    when:
+      notVisible: "Scan & Pay"
+    commands:
+      - launchApp:
+          stopApp: false
+      - extendedWaitUntil:
+          visible: "Scan & Pay"
+          timeout: 20000
 - tapOn: "Merchant"
 - extendedWaitUntil:
     visible: "Fiat-priced QR"
