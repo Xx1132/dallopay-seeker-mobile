@@ -1,0 +1,23 @@
+# Scene 4: the newest Solana launch (CoinGecko new_pools) is blocked fail-closed
+appId: app.dallopay.seeker
+---
+- scrollUntilVisible:
+    element: "Pay with anything.*"
+    direction: UP
+    timeout: 15000
+    optional: true
+- extendedWaitUntil:
+    visible: "🔥.*"
+    timeout: 30000
+- tapOn: "🔥.*"
+- extendedWaitUntil:
+    visible: "CIRCUIT BREAKER TRIPPED|PAYMENT BLOCKED|SAFE TO PAY"
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${OUT}/11-rugpull-blocked
+- runFlow:
+    when:
+      visible: "Cancel"
+    commands:
+      - tapOn: "Cancel"

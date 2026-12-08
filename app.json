@@ -104,7 +104,8 @@
           "defaultChannel": "payments"
         }
       ],
-      "./plugins/with-mwa-queries"
+      "./plugins/with-mwa-queries",
+      "./plugins/with-release-signing"
     ],
     "experiments": {
       "reactCompiler": true,

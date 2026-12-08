@@ -1,0 +1,22 @@
+# Scene 6 (only if the airdrop funded the wallet): pay lorena.skr with devnet SOL through MWA
+appId: app.dallopay.seeker
+---
+- scrollUntilVisible:
+    element: "Pay [0-9].*"
+    direction: DOWN
+    timeout: 15000
+- tapOn: "Pay [0-9].*"
+- extendedWaitUntil:
+    visible: "(?i)authorize|(?i)send transaction to cluster"
+    timeout: 60000
+- takeScreenshot: ${OUT}/14-mwa-sign-and-send
+- tapOn: "(?i)authorize|(?i)send transaction to cluster"
+- runFlow:
+    when:
+      visible: "(?i)send transaction to cluster"
+    commands:
+      - tapOn: "(?i)send transaction to cluster"
+- extendedWaitUntil:
+    visible: "Paid .*"
+    timeout: 90000
+- takeScreenshot: ${OUT}/15-paid

@@ -1,0 +1,28 @@
+# Scene 1: Home, then Mobile Wallet Adapter connect (fakewallet "Authorize")
+appId: app.dallopay.seeker
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Connect Wallet"
+    timeout: 90000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ${OUT}/01-home
+- tapOn: "Connect Wallet"
+- extendedWaitUntil:
+    visible: "(?i)authorize"
+    timeout: 45000
+- takeScreenshot: ${OUT}/02-mwa-authorize
+- tapOn: "(?i)authorize"
+- extendedWaitUntil:
+    visible: "Airdrop 1 SOL"
+    timeout: 45000
+- takeScreenshot: ${OUT}/03-connected
+- tapOn: "Airdrop 1 SOL"
+# wait ~20 s for the devnet faucet (it may refuse; the Pay scene then shows the balance check instead)
+- extendedWaitUntil:
+    visible: "__never__"
+    timeout: 20000
+    optional: true
+- takeScreenshot: ${OUT}/04-after-airdrop

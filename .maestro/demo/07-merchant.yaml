@@ -1,0 +1,24 @@
+# Scene 7: merchant QR + NFC tag + POS wait (fiat price, live CoinGecko rate)
+appId: app.dallopay.seeker
+---
+- repeat:
+    while:
+      notVisible: "Scan & Pay"
+    times: 4
+    commands:
+      - back
+      - waitForAnimationToEnd:
+          timeout: 1500
+- tapOn: "Merchant"
+- extendedWaitUntil:
+    visible: "Fiat-priced QR"
+    timeout: 20000
+- scrollUntilVisible:
+    element: 'Wait for payment \(POS\)'
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: ${OUT}/16-merchant-qr
+- tapOn: 'Wait for payment \(POS\)'
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: ${OUT}/17-pos-waiting

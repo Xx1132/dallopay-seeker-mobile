@@ -1,0 +1,59 @@
+name: Demo recording (Android emulator)
+
+# Installs a released APK and the official MWA fakewallet on a real Android emulator and records every
+# demo scene with screenrecord. Output: one mp4 per scene, screenshots, scene timings, Maestro log.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag whose dallopay-seeker.apk is recorded
+        required: true
+        default: v1.3.0
+
+permissions:
+  contents: read
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Enable KVM group perms
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: APK, fakewallet and Maestro
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "${{ inputs.tag }}" -R "${{ github.repository }}" -p dallopay-seeker.apk -D apk
+          curl -fsSL -o apk/fakewallet.apk "https://github.com/solana-mobile/mobile-wallet-adapter/releases/download/%40solana-mobile%2Fwallet-adapter-mobile%402.3.0/fakewallet-v1-release.apk"
+          echo "550055426683c88aac246bef442bc8a37fe4986dca0b1ef475337dd7be6746e9  apk/fakewallet.apk" | sha256sum -c
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Record on the emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
+          script: bash scripts/demo/record-demo.sh apk/dallopay-seeker.apk apk/fakewallet.apk demo-out
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: demo-recording-${{ inputs.tag }}
+          path: demo-out

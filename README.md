@@ -1,6 +1,8 @@
 # DalloPay Seeker — Scan, Check & Tap-to-Pay on Solana
 
-> **⬇️ Download the APK:** **[dallopay-seeker.apk (v1.2.0)](https://github.com/Xx1132/dallopay-seeker-mobile/releases/latest/download/dallopay-seeker.apk)** · [All releases](https://github.com/Xx1132/dallopay-seeker-mobile/releases)
+> **⬇️ Download the APK:** **[dallopay-seeker.apk (v1.3.0)](https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.3.0/dallopay-seeker.apk)** · [latest](https://github.com/Xx1132/dallopay-seeker-mobile/releases/latest/download/dallopay-seeker.apk) · [All releases](https://github.com/Xx1132/dallopay-seeker-mobile/releases) · [APK key scan](docs/apk-scan-v1.3.0.txt)
+>
+> **🆕 v1.3:** pay `name.skr` / `name.sol` · payment, POS and target-rate notifications that open Pay-With-Anything · POS chimes + haptics · crash-proof Connect & Sign · [Solana dApp Store package](publishing/)
 >
 > **▶️ Demo video v1.2 (2:55, 1080p, English narration + subtitles):** **[demo-video.mp4](https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.2.0/demo-video.mp4)**. It walks through the Seeker chain core with live data captured on 2026-12-08: mainnet SGT read, `/guard` ALLOW vs BLOCK, the Jupiter ExactOut quote and the mainnet `simulateTransaction` (merchant +5.000000 USDC exact). Scene labels say which scenes are live data, code paths or illustrations.
 >
@@ -57,6 +59,23 @@ Since v1.2 an ALLOW verdict hands the token to the **exact-USDC settlement core*
 - Deep links: `dallopay://pay?…&paywith=<mint>` opens checkout with that token pre-selected. `dallopay://guard?mint=<mint>&amount_usd=12` opens the verdict screen.
 
 Code: [`proxy/src/guard.js`](proxy/src/guard.js) holds the pure scorer, unit-tested in [`proxy/test/guard.test.mjs`](proxy/test/guard.test.mjs). [`lib/guard.ts`](lib/guard.ts), [`components/circuit-breaker.tsx`](components/circuit-breaker.tsx) and [`app/pay.tsx`](app/pay.tsx) are the app side.
+
+### 🔔 Phone-only extras (v1.3): `.skr` names · notifications · POS feedback · Connect & Sign
+
+**`.skr` and `.sol` names.** Type or scan a name instead of an address: the recipient field on the new **Send** screen, `dallopay://pay?to=seoulcoffee.skr…` and `solana:toly.sol?amount=…` QR codes and NFC tags all accept one. [`lib/domains.ts`](lib/domains.ts) resolves it on **Solana mainnet** from the phone:
+- `.skr` and every other AllDomains TLD: the ANS name account is derived exactly like the official `@onsol/tldparser` (`sha256("ALT Name Service"+name)` PDAs under `ALTNSZ46…`), the owner is read from the `NameRecordHeader` with the expiry grace rule, and a domain wrapped as an NFT resolves to the NFT holder. Checked against `tldparser` 1.2.1 on four real names (`lorena.skr`, `poseid0n.skr`, `6293.skr`, `miester.poor`): same owners.
+- `.sol`: the SNS registry owner (or the tokenized-name NFT holder).
+- The checkout shows the name, the service and the resolved address, and the Pay button stays locked until the name resolves. An unknown or expired name blocks the payment. Tests: `npm test` (offline, from captured mainnet accounts; `LIVE=1` resolves live).
+
+**Notifications** ([`lib/notify.ts`](lib/notify.ts)), all scheduled on the phone with `expo-notifications` (no push server, no token):
+- *Payment confirmed* after Solana confirms the payment.
+- *Payment received*: Merchant → **Wait for payment (POS)** puts a fresh Solana Pay reference in the QR / NFC tag and watches Devnet for it every 3 s; when the customer's transaction lands, the merchant's phone chimes, buzzes and notifies.
+- *Target-rate alert*: Settings → pick SOL / USDC / SKR, KRW / USD, above / below, **Arm**. Checked on every 30 s price refresh while the app is open and by an `expo-background-task` job (Android WorkManager, about every 15 min) while it is closed. One-shot.
+- **Tapping a rate alert opens Pay-With-Anything** (the last merchant you paid, or the demo café, with BONK pre-selected behind the Circuit Breaker). Settings → **Send test notification** does the same in one tap.
+
+**POS feedback** ([`lib/feedback.ts`](lib/feedback.ts)): success haptic + rising chime when paid, error haptic + two low notes on a Circuit Breaker BLOCK, warning haptic + a soft tone and an **offline banner** when the connection drops (quotes pause, Pay is disabled, nothing can be signed). The sounds are synthesized for the app; Settings has a sound switch.
+
+**Connect & Sign that never crashes** ([`components/wallet-help.tsx`](components/wallet-help.tsx)): Settings → **Connect & Sign** connects through MWA and signs a text message. The manifest declares the `solana-wallet` scheme under `<queries>` ([`plugins/with-mwa-queries.js`](plugins/with-mwa-queries.js)), so the app knows whether any MWA wallet is installed before it opens one. No wallet, a cancelled approval, a declined signature, a timeout or a closed session each get a plain explanation and a **Try again** (with Phantom / Solflare store links and the emulator `fakewallet` command when no wallet is installed). A root `ErrorBoundary` catches any render error with "Nothing was signed or sent".
 
 ### 🪪 Seeker chain core (v1.2): SGT VIP · Pay-With-Any-Token → exact USDC · Biometric gate
 
@@ -135,7 +154,7 @@ The proxy is deployed at `https://dallopay-seeker-proxy.nanna5934.workers.dev` (
 | `GET /onchain/networks/solana/new_pools` | Pay | The newest Solana launch, offered as a live "🔥" pay-with token for the Circuit Breaker |
 | Circuit Breaker (`/guard`) | Pay, `dallopay://guard` | Calls the 4 token endpoints above in parallel, server-side |
 
-**Attribution: Powered by CoinGecko API ([https://www.coingecko.com/en/api](https://www.coingecko.com/en/api)).** Every screen that shows CoinGecko data carries a "Powered by CoinGecko API" link. The Home footer and the **Settings & About** screen (gear icon on Home) show it together with the full URL. Proxy responses carry `x-powered-by: CoinGecko API (https://www.coingecko.com/en/api)`.
+**Attribution: Powered by CoinGecko API ([https://www.coingecko.com/en/api](https://www.coingecko.com/en/api)).** Every screen that shows CoinGecko prices or safety scores carries a "Powered by CoinGecko API" link at the bottom of that data: Home (rates, payments), Pay, the Circuit Breaker sheet, `dallopay://guard`, Token Check, Merchant, Send and Settings (rate alert). The Home footer and the **Settings & About** screen (gear icon on Home) show it together with the full URL. Proxy responses carry `x-powered-by: CoinGecko API (https://www.coingecko.com/en/api)`.
 
 Code: [`lib/coingecko.ts`](lib/coingecko.ts) is the client, [`lib/safety.ts`](lib/safety.ts) does the scoring and [`proxy/src/index.js`](proxy/src/index.js) is the Worker.
 
@@ -153,8 +172,9 @@ Code: [`lib/coingecko.ts`](lib/coingecko.ts) is the client, [`lib/safety.ts`](li
 - **Seeker detection:** a "Seeker" chip appears when `Platform.constants` reports Solana Mobile hardware. This is only a UI hint; entitlement is decided on the server.
 - **SKR:** the live SKR price is on Home, and SKR (`SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3`) is one tap away in Token Check.
 - **Camera and NFC:** `expo-camera` scans QR codes, and `react-native-nfc-manager` reads and writes NDEF URI records. A config plugin ([`plugins/with-nfc-tap-to-pay.js`](plugins/with-nfc-tap-to-pay.js)) corrects the `android.nfc.action.NDEF_DISCOVERED` intent filter so that tapping a tag opens checkout.
+- **dApp Store package:** [`publishing/`](publishing/) holds the listing ([`config.yaml`](publishing/config.yaml)), a 512×512 opaque icon, a 1200×600 banner, four 1170×2532 screenshots, and the [Privacy Policy](docs/privacy-policy.md) and [Terms of Use](docs/terms.md) URLs; `node publishing/check.mjs` checks them against the store's limits. The portal submission itself needs the owner's KYC and publisher wallet, and a release upload key (see [publishing/README.md](publishing/README.md)).
 - **dApp Store readiness:** `app.json` sets:
-  - package `app.dallopay.seeker` with `versionCode` 1
+  - package `app.dallopay.seeker` with `versionCode` 4 (v1.3.0)
   - adaptive and monochrome icons, plus a 512 px store icon (`assets/images/store-icon-512.png`)
   - a dark splash screen and the app description
   - camera and NFC permission strings
@@ -201,6 +221,9 @@ adb install dallopay-seeker.apk
    - **Circuit Breaker:** under *Pay with anything*, tap **BONK** to see an ALLOW. Tap the **🔥 newest launch** to see a BLOCK, then tap **Pay with USDC** (or SOL) in the sheet.
 4. **Token Check**: tap BONK, JUP, WIF or SKR to see the safety grade, badges, pools, holders and slippage simulator.
 5. **Merchant**: enter ₩12,000 to create a QR code and NFC tag, then tap **Pay it here**.
+6. **Send**: Home → *Send to name.skr / .sol* → tap `lorena.skr`; the mainnet owner appears before *Review*.
+7. **Settings** (gear on Home): *Send test notification*, then tap the notification → Pay-With-Anything opens. *Connect & Sign* signs a text message through fakewallet.
+8. **POS**: Merchant → *Wait for payment (POS)*, then pay that QR from another phone (or *Pay it here*): chime + notification.
 
 ## Architecture
 
@@ -211,7 +234,8 @@ app/(tabs)/check.tsx     "Scan before you buy" safety report
 app/(tabs)/merchant.tsx  Fiat-priced QR / NFC tag generator
 app/pay.tsx              Live quote → Circuit Breaker → MWA signAndSendTransactions → confirm
 app/guard.tsx            dallopay://guard deep-link verdict screen
-app/settings.tsx         Settings & About: CoinGecko attribution, proxy status, policy, integrations
+app/settings.tsx         Settings & About: notifications, rate alert, Connect & Sign, attribution, proxy status
+app/send.tsx             Send to an address or a name.skr / name.sol (resolved on mainnet)
 components/circuit-breaker.tsx  verdict panel + fail-closed block sheet with the USDC safe route
 lib/guard.ts             guard client (client-side fail-closed too)
 lib/coingecko.ts         proxy client (no key)
@@ -219,23 +243,42 @@ lib/safety.ts            pure scoring + price-impact math
 lib/payment-request.ts   dallopay:// and solana: parsing/building
 lib/pay.ts               SOL / USDC transfer + memo tx builder
 lib/nfc.ts               NDEF read/write
+lib/domains.ts           .skr (AllDomains ANS) and .sol (SNS) resolution on mainnet, no SDK
+lib/notify.ts            local notifications, rate alert, Pay-With-Anything routes
+lib/rate-alert-task.ts   expo-background-task job (~15 min) for the rate alert
+lib/feedback.ts          POS haptics + chimes
+components/wallet-help.tsx  MWA error explanations, wallet detection
+publishing/              Solana dApp Store listing, media, checker
 hooks/use-seeker.ts      SIWS + server-side SGT verification
 proxy/                   Cloudflare Worker: CoinGecko proxy + Circuit Breaker + SIWS/SGT verifier
 proxy/src/guard.js       pure 0-100 scorer (ALLOW >= 60, fail-closed)
 ```
 
-## Built after 2026-12-01
+## What was built from 1 Dec onwards
 
-The repository, app, proxy and APK were all **first created on 2026-12-07** for this hackathon:
-- The Expo project was generated with `solana-mobile create` that day.
-- All commits are dated 2026-12-07 or later.
-- The Worker was first deployed on 2026-12-07.
+**Before 1 December (not part of this submission).** DalloPay already existed as **dallopay.com**, a web
+service for non-custodial stablecoin payment links (a Cloudflare Worker with its own database, wallets and
+payment flows), plus a separate DalloPay Android app and the `dallopay-mcp` server. Their code lives in
+other repositories. **No code from them is in this repository.** What this project reuses from them is the
+name, the logo and the product idea (fiat-priced payment requests).
 
-No code was brought over from earlier DalloPay projects.
+**From 1 December (everything in this repository).** The repository, the native app, the Worker proxy and
+every APK were created for this hackathon. The first commit is `77a24f6`, 2026-12-08 00:15 KST
+(2026-12-07 15:15 UTC), generated with `npx solana-mobile@latest create -t expo-web3js-minimal`.
+
+| Release | Date (KST) | Built |
+|---|---|---|
+| v1.0.0 | 2026-12-08 | QR + NFC tap-to-pay priced in KRW/USD, live CoinGecko quote, token safety check, MWA payments on Devnet, SIWS + SGT check, CoinGecko proxy Worker |
+| v1.1.0 | 2026-12-08 | Pay-With-Anything + fail-closed Rug-Pull Circuit Breaker (`/guard`) |
+| v1.2.0 | 2026-12-08 | SGT VIP tier, Jupiter ExactOut → exact USDC (mainnet dry-run), Solana Pay reference, BiometricPrompt before MWA |
+| v1.3.0 | 2026-12-08 | `.skr` / `.sol` names, notifications (payment, POS, rate alert, background check), POS haptics + sounds, offline banner, crash-proof Connect & Sign, dApp Store package, whole-APK key scan |
+
+Also built in December, outside this repo: [`dallopay-coingecko-agent`](https://github.com/Xx1132/dallopay-coingecko-agent)
+(the AI Agents track entry), whose `/api/risk` the proxy can ask for a second opinion.
 
 ## Security
 
-- The CoinGecko key exists only as a Cloudflare Worker secret. The APK contains nothing but the public proxy URL.
+- The CoinGecko key exists only as a Cloudflare Worker secret. The APK contains nothing but the public proxy URL. CI unzips the whole release APK and string-scans every file (Hermes bytecode, dex, resources) for a `CG-…` key, the `x-cg-pro-api-key` / `x-cg-demo-api-key` headers, the `pro-api.coingecko.com` / `api.coingecko.com` hosts and the secret's name ([`scripts/scan-apk-secrets.sh`](scripts/scan-apk-secrets.sh)). Result for v1.3.0: [`docs/apk-scan-v1.3.0.txt`](docs/apk-scan-v1.3.0.txt).
 - The proxy accepts only allow-listed paths and query parameters, and its edge cache protects the API rate limit.
 - SIWS payloads are issued by the server and HMAC-signed, and the verifying key is derived from the address. Signatures from other keys and tampered payloads are rejected, as tested in [`proxy/test/siws-e2e.mjs`](proxy/test/siws-e2e.mjs).
 - All payments run on **Devnet**.

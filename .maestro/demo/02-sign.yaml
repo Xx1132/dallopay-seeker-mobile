@@ -1,0 +1,27 @@
+# Scene 2: Settings -> Connect & Sign (MWA sign message, fakewallet "Authorize")
+appId: app.dallopay.seeker
+---
+- tapOn: "Settings"
+- extendedWaitUntil:
+    visible: "Settings & About"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "Connect & Sign"
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: ${OUT}/05-wallet-check
+- tapOn: "Connect & Sign"
+- extendedWaitUntil:
+    visible: "(?i)authorize|(?i)sign in"
+    timeout: 45000
+- takeScreenshot: ${OUT}/06-mwa-sign
+- tapOn: "(?i)authorize|(?i)sign in"
+- runFlow:
+    when:
+      visible: "(?i)authorize"
+    commands:
+      - tapOn: "(?i)authorize"
+- extendedWaitUntil:
+    visible: "Signed ✓.*"
+    timeout: 45000
+- takeScreenshot: ${OUT}/07-signed

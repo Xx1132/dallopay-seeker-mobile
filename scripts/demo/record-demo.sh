@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Records the v1.3 demo on a real Android emulator (GitHub Actions), one screenrecord clip per scene.
+# Needs: adb with one emulator, maestro on PATH, APK and fakewallet APK paths. Writes to $OUT.
+set -uo pipefail
+APK="$1"; WALLET="$2"; OUT="${3:-demo-out}"
+mkdir -p "$OUT/clips" "$OUT/shots"
+OUT="$(cd "$OUT" && pwd)"
+LOG="$OUT/scenes.tsv"; : > "$LOG"
+T0=$(date +%s.%N)
+since() { awk -v a="$(date +%s.%N)" -v b="$T0" 'BEGIN { printf "%.1f", a - b }'; }
+note() { printf '%s\t%s\n' "$(since)" "$*" | tee -a "$LOG"; }
+
+adb install -r -g "$WALLET" >/dev/null && note "installed fakewallet"
+adb install -r -g "$APK" >/dev/null && note "installed app $(basename "$APK")"
+adb shell pm grant app.dallopay.seeker android.permission.POST_NOTIFICATIONS 2>/dev/null || true
+adb shell pm grant app.dallopay.seeker android.permission.CAMERA 2>/dev/null || true
+adb shell settings put system screen_off_timeout 1800000
+adb shell svc power stayon true
+# Start the fake wallet once so it creates its keypair before the first MWA request
+adb shell monkey -p com.solana.mobilewalletadapter.fakewallet -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 6
+adb shell input keyevent KEYCODE_HOME; sleep 2
+
+scene() { # scene <name> <flow...>; records one clip while the flows run
+  local name="$1"; shift
+  adb shell rm -f /sdcard/clip.mp4
+  adb shell screenrecord --bit-rate 8000000 --time-limit 175 /sdcard/clip.mp4 & local rec=$!
+  sleep 1.5
+  note "start $name"
+  local ok=0
+  for f in "$@"; do
+    if [ "${f:0:1}" = "!" ]; then eval "${f:1}"; continue; fi
+    maestro test -e OUT="$OUT/shots" ".maestro/demo/$f" >> "$OUT/maestro.log" 2>&1 || { ok=1; note "flow failed: $f"; }
+  done
+  sleep 1.5
+  note "end $name (status $ok)"
+  adb shell pkill -INT screenrecord; wait $rec 2>/dev/null; sleep 2
+  adb pull /sdcard/clip.mp4 "$OUT/clips/$name.mp4" >/dev/null 2>&1 && note "clip $name"
+  adb exec-out screencap -p > "$OUT/shots/end-$name.png"
+  return $ok
+}
+
+scene 01-connect 01-connect.yaml
+scene 02-sign 02-sign.yaml
+scene 03-notification 03-notify.yaml "!adb shell cmd statusbar expand-notifications; sleep 3" 03b-open-notification.yaml
+scene 04-rugpull 04-rugpull.yaml
+scene 05-skr 05-skr.yaml
+scene 06-pay 06-pay.yaml || note "pay scene incomplete (wallet not funded or devnet busy)"
+scene 07-merchant 07-merchant.yaml
+# Offline: the banner and the warning feedback
+adb shell rm -f /sdcard/clip.mp4
+adb shell screenrecord --bit-rate 8000000 --time-limit 30 /sdcard/clip.mp4 & rec=$!
+sleep 1.5; note "start 08-offline"
+adb shell svc wifi disable; adb shell svc data disable; sleep 9
+adb exec-out screencap -p > "$OUT/shots/18-offline.png"
+adb shell svc wifi enable; adb shell svc data enable; sleep 6
+note "end 08-offline"
+adb shell pkill -INT screenrecord; wait $rec 2>/dev/null; sleep 2
+adb pull /sdcard/clip.mp4 "$OUT/clips/08-offline.mp4" >/dev/null 2>&1 && note "clip 08-offline"
+adb shell dumpsys package app.dallopay.seeker | grep -E "versionName|versionCode" | head -2 | tee -a "$LOG"
+adb shell getprop ro.build.version.release | sed 's/^/android /' | tee -a "$LOG"
+exit 0

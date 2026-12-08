@@ -1,0 +1,17 @@
+# Scene 3: one-tap test notification (opened from the shade by 03b)
+appId: app.dallopay.seeker
+---
+- scrollUntilVisible:
+    element: "Send test notification"
+    direction: UP
+    timeout: 20000
+- tapOn: "Send test notification"
+- runFlow:
+    when:
+      visible: "(?i)allow"
+    commands:
+      - tapOn: "(?i)allow"
+- extendedWaitUntil:
+    visible: 'Sent\..*'
+    timeout: 20000
+- takeScreenshot: ${OUT}/08-notification-sent

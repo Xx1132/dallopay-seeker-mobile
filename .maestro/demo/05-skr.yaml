@@ -1,0 +1,41 @@
+# Scene 5: recipient by name: Scan tab text input -> Send screen resolves lorena.skr on mainnet
+appId: app.dallopay.seeker
+---
+- repeat:
+    while:
+      notVisible: "Scan & Pay"
+    times: 4
+    commands:
+      - back
+      - waitForAnimationToEnd:
+          timeout: 1500
+- tapOn: "Scan & Pay"
+- extendedWaitUntil:
+    visible: "Scan & Pay"
+    timeout: 15000
+- runFlow:
+    when:
+      visible: "Allow camera"
+    commands:
+      - tapOn: "Allow camera"
+      - runFlow:
+          when:
+            visible: "(?i)while using the app|(?i)only this time|(?i)allow"
+          commands:
+            - tapOn: "(?i)while using the app|(?i)only this time|(?i)allow"
+- tapOn: "dallopay:// link, name.skr, or token address"
+- inputText: "lorena.skr"
+- hideKeyboard
+- tapOn: "Open"
+- extendedWaitUntil:
+    visible: "AllDomains.*"
+    timeout: 45000
+- takeScreenshot: ${OUT}/12-send-skr-resolved
+- tapOn: "Review.*"
+- extendedWaitUntil:
+    visible: "lorena.skr"
+    timeout: 30000
+- extendedWaitUntil:
+    visible: "AllDomains.*"
+    timeout: 45000
+- takeScreenshot: ${OUT}/13-pay-skr

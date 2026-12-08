@@ -1,0 +1,98 @@
+# Solana dApp Store listing for DalloPay Seeker: the single source for every value the store asks for.
+#
+# The store moved from the old config.yaml CLI flow to the Publisher Portal (publish.solanamobile.com)
+# plus the `dapp-store` release CLI (docs.solanamobile.com/dapp-store/submit-new-app,
+# /dapp-store/listing-page-guidelines, /dapp-publishing/setup, read 2026-12-08). This file keeps the old
+# publisher / app / release layout so it stays readable by the legacy tooling, and publishing/README.md
+# maps each field to its portal step. Limits checked by publishing/check.mjs.
+#
+# Fields marked OWNER are filled by the publisher in the portal (they need a wallet signature, KYC or a
+# private contact address) and are deliberately not committed.
+
+publisher:
+  name: DalloPay
+  website: https://github.com/Xx1132/dallopay-seeker-mobile
+  email: OWNER # support / contact email, entered in the portal
+  address: OWNER # publisher wallet connected in the portal (signs the App NFT and every release)
+  media:
+    - purpose: icon
+      uri: media/icon-512.png
+
+app:
+  name: DalloPay Seeker # <= 25 characters
+  android_package: app.dallopay.seeker
+  address: OWNER # App NFT, minted by the portal on "Save"
+  urls:
+    website: https://github.com/Xx1132/dallopay-seeker-mobile
+    privacy_policy_url: https://github.com/Xx1132/dallopay-seeker-mobile/blob/main/docs/privacy-policy.md
+    terms_of_use_url: https://github.com/Xx1132/dallopay-seeker-mobile/blob/main/docs/terms.md
+    license_url: https://github.com/Xx1132/dallopay-seeker-mobile/blob/main/LICENSE
+    copyright_url: https://github.com/Xx1132/dallopay-seeker-mobile/blob/main/LICENSE
+  media:
+    - purpose: icon
+      uri: media/icon-512.png # 512 x 512, opaque background
+
+release:
+  version: 1.3.0
+  version_code: 4
+  address: OWNER # release NFT, minted when the release is submitted
+  media:
+    - purpose: icon
+      uri: media/icon-512.png
+    - purpose: banner
+      uri: media/banner-1200x600.png # 1200 x 600
+    - purpose: screenshot
+      uri: media/screenshot-1-home.png # 1170 x 2532 portrait, all four the same size, < 3 MB each
+    - purpose: screenshot
+      uri: media/screenshot-2-scan.png
+    - purpose: screenshot
+      uri: media/screenshot-3-pay.png
+    - purpose: screenshot
+      uri: media/screenshot-4-check.png
+  files:
+    - purpose: install
+      # signed release APK built by GitHub Actions from tag v1.3.0 (arm64-v8a, armeabi-v7a, x86_64)
+      uri: https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.3.0/dallopay-seeker.apk
+  catalog:
+    en-US:
+      name: DalloPay Seeker
+      short_description: Scan, check & tap-to-pay with any Solana token # <= 50 characters
+      long_description: |
+        DalloPay turns a Seeker into a crypto checkout.
+
+        • Scan a merchant QR code or tap an NFC tag. Prices are in KRW or USD and convert to SOL or USDC at the
+          live CoinGecko rate, locked for 30 seconds.
+        • Pay a person or shop by name: name.skr (AllDomains) and name.sol (SNS) are resolved on Solana
+          mainnet, and you see the address before you sign.
+        • Pay with anything: BONK, WIF, JUP, SKR or a brand-new launch. The Rug-Pull Circuit Breaker scores the
+          token 0-100 from CoinGecko onchain data (liquidity, slippage for this bill, 1 h / 24 h moves, pool age,
+          mint and freeze authority, holders, sell flow) and blocks anything under 60, offering a one-tap USDC
+          route instead. The merchant is settled in exact USDC (Jupiter ExactOut, mainnet dry-run).
+        • Seeker Genesis Token holders sign in with Solana and get 0% DalloPay fee and priority settlement.
+        • Every payment: Circuit Breaker, then Android BiometricPrompt, then your own wallet through Mobile
+          Wallet Adapter. DalloPay never holds keys or funds.
+        • Merchant mode: make a fiat-priced QR or NFC tag, tap "Wait for payment" and the phone chimes, buzzes
+          and notifies when the payment lands on-chain.
+        • Rate alerts: set a SOL / USDC / SKR target and get a notification, checked in the background.
+
+        Payments run on Solana Devnet in this build. Data Powered by CoinGecko API
+        (https://www.coingecko.com/en/api).
+      new_in_version: |
+        .skr and .sol names in the recipient field, QR codes and NFC tags; payment, POS and target-rate
+        notifications that open Pay-With-Anything; POS chimes and haptics; offline banner; clearer Mobile
+        Wallet Adapter guidance when no wallet is installed or an approval is cancelled.
+      saga_features: |
+        Seeker Genesis Token VIP tier (SIWS + mainnet SGT check), Mobile Wallet Adapter signing, NFC
+        tap-to-pay, .skr names, SKR price and Pay-With-Anything with SKR.
+
+solana_mobile_dapp_publisher_portal:
+  google_store_package: '' # not on Google Play
+  testing_instructions: |
+    1. Install the APK on a Seeker (or an Android emulator with the MWA fake wallet:
+       `npx solana-mobile@latest device install fakewallet`).
+    2. Home → Connect Wallet → Airdrop 1 SOL (devnet). Settings → "Connect & Sign" signs a text message.
+    3. Scan & Pay → "Demo ₩4,500" → Pay. Under "Pay with anything", BONK passes the Circuit Breaker and the
+       🔥 newest launch is blocked with the USDC safe route.
+    4. Home → "Send to name.skr / .sol" → lorena.skr resolves to its mainnet owner before review.
+    5. Settings → "Send test notification", tap it: Pay-With-Anything opens.
+    All payments are on Devnet; no mainnet funds are needed.

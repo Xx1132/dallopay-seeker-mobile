@@ -34,14 +34,25 @@ jobs:
       - name: Expo prebuild (Android)
         run: CI=1 npx expo prebuild -p android --clean
 
+      - name: Upload key (optional)
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then echo "$KEYSTORE_B64" | base64 -d > android/app/release.keystore; echo "release key present"; else echo "no ANDROID_KEYSTORE_BASE64 secret: release APK is signed with the debug keystore"; fi
+
       - name: Build release APK
         working-directory: android
+        env:
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64 --no-daemon 2>&1 | tee ../build-release.log
 
       - name: Verify no CoinGecko key anywhere in the APK
         run: |
           APK=android/app/build/outputs/apk/release/app-release.apk
           bash scripts/scan-apk-secrets.sh "$APK" apk-key-scan.txt
+          { echo; echo "signing certificate:"; keytool -printcert -jarfile "$APK" | grep -E "Owner|SHA256:" ; } | tee -a apk-key-scan.txt
           ls -la "$APK"
           cp "$APK" dallopay-seeker-${{ github.ref_name }}.apk
           cp "$APK" dallopay-seeker.apk
