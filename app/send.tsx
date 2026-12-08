@@ -16,7 +16,17 @@ import type { Fiat } from '@/lib/coingecko'
 const EXAMPLES = ['lorena.skr', 'toly.sol']
 
 /** Send to an address or a name: `name.skr` (AllDomains) or `name.sol` (SNS), resolved on mainnet. */
-export default function SendScreen() {
+/**
+ * A new dallopay:// link or NFC tap that arrives while this screen is open only changes the route's params,
+ * so the screen is remounted per request: amount, token and the order's reference never carry over
+ * from the previous request.
+ */
+export default function SendScreenRoute() {
+  const params = useLocalSearchParams<Record<string, string>>()
+  return <SendScreen key={new URLSearchParams(params as Record<string, string>).toString()} />
+}
+
+function SendScreen() {
   const router = useRouter()
   const params = useLocalSearchParams<{ to?: string }>()
   const [to, setTo] = useState(params.to ?? '')

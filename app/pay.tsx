@@ -32,7 +32,17 @@ import { useOnline } from '@/hooks/use-online'
 
 const QUOTE_TTL = 30
 
-export default function PayScreen() {
+/**
+ * A new dallopay:// link or NFC tap that arrives while this screen is open only changes the route's params,
+ * so the screen is remounted per request: amount, token and the order's reference never carry over
+ * from the previous request.
+ */
+export default function PayScreenRoute() {
+  const params = useLocalSearchParams<Record<string, string>>()
+  return <PayScreen key={new URLSearchParams(params as Record<string, string>).toString()} />
+}
+
+function PayScreen() {
   const router = useRouter()
   const params = useLocalSearchParams<Record<string, string>>()
   const { account, connect, connection, signAndSendTransactions } = useMobileWallet()
