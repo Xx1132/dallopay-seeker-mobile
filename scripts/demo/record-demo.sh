@@ -50,7 +50,7 @@ scene() { # scene <name> <flow...>; records one clip while the flows run
   for f in "$@"; do
     if [ "${f:0:1}" = "!" ]; then eval "${f:1}"; continue; fi
     maestro test ".maestro/demo/$f" >> "$OUT/maestro.log" 2>&1 || { ok=1; note "flow failed: $f"; }
-    mv -f ./[0-9][0-9]-*.png "$OUT/shots/" 2>/dev/null || true
+    for d in . .maestro/demo .maestro; do mv -f "$d"/[0-9][0-9]-*.png "$OUT/shots/" 2>/dev/null || true; done
   done
   sleep 1.5
   note "end $name (status $ok)"
