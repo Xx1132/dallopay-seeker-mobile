@@ -19,6 +19,20 @@ adb shell svc power stayon true
 # Start the fake wallet once so it creates its keypair before the first MWA request
 adb shell monkey -p com.solana.mobilewalletadapter.fakewallet -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 6
 adb shell input keyevent KEYCODE_HOME; sleep 2
+adb logcat -c
+save_logs() {
+  adb logcat -d > "$OUT/logcat.txt" 2>/dev/null
+  adb logcat -d -b crash > "$OUT/crash.txt" 2>/dev/null
+  grep -E "ReactNativeJS|AndroidRuntime|FATAL|Expo|SoLoader" "$OUT/logcat.txt" | tail -400 > "$OUT/logcat-app.txt"
+}
+trap save_logs EXIT
+if [ "${QUICK:-0}" = "1" ]; then
+  # launch check only: start the app, wait, report whether it is still in front
+  adb shell monkey -p app.dallopay.seeker -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 25
+  adb exec-out screencap -p > "$OUT/shots/quick-launch.png"
+  note "front: $(adb shell dumpsys activity activities | grep -m1 -E 'mResumedActivity|topResumedActivity')"
+  exit 0
+fi
 
 scene() { # scene <name> <flow...>; records one clip while the flows run
   local name="$1"; shift

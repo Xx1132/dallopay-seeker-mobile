@@ -9,6 +9,10 @@ on:
         description: Release tag whose dallopay-seeker.apk is recorded
         required: true
         default: v1.3.0
+      quick:
+        description: Launch check only (logcat), no scenes
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -50,7 +54,7 @@ jobs:
           profile: pixel_6
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
-          script: bash scripts/demo/record-demo.sh apk/dallopay-seeker.apk apk/fakewallet.apk demo-out
+          script: QUICK=${{ inputs.quick && '1' || '0' }} bash scripts/demo/record-demo.sh apk/dallopay-seeker.apk apk/fakewallet.apk demo-out
 
       - uses: actions/upload-artifact@v4
         if: always()
