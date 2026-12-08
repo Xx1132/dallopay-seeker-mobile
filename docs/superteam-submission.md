@@ -6,21 +6,23 @@ Copy each block into the matching field of the Superteam Earn form.
 
 | | |
 |---|---|
-| **APK (direct download, v1.1.0)** | https://github.com/Xx1132/dallopay-seeker-mobile/releases/latest/download/dallopay-seeker.apk |
+| **APK (direct download, v1.2.0)** | https://github.com/Xx1132/dallopay-seeker-mobile/releases/latest/download/dallopay-seeker.apk |
 | **Release page** | https://github.com/Xx1132/dallopay-seeker-mobile/releases/latest |
 | **GitHub repository** | https://github.com/Xx1132/dallopay-seeker-mobile |
 | **Proxy health check** | https://dallopay-seeker-proxy.nanna5934.workers.dev/health |
 | **Circuit Breaker (live)** | https://dallopay-seeker-proxy.nanna5934.workers.dev/guard?mint=DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263&amount_usd=9 |
 | **Guard policy / integration points** | https://dallopay-seeker-proxy.nanna5934.workers.dev/api/policy |
-| **Demo video (2:37, 1080p)** | https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.1.0/seeker-demo.mp4 |
+| **Demo video v1.2 (2:55, 1080p, English narration + burned-in subtitles)** | https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.2.0/demo-video.mp4 (repo: `docs/demo-video.mp4`, subtitles `docs/demo-video.srt`) |
+| **Earlier demo video v1.1 (2:37)** | https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.1.0/seeker-demo.mp4 |
+| **Exact-USDC settlement (live quote)** | https://dallopay-seeker-proxy.nanna5934.workers.dev/settle/quote?input=DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263&usdc=5&vip=0 |
 
 ## Project name
 
-DalloPay Seeker: Pay-With-Anything + Rug-Pull Circuit Breaker on Solana Mobile
+DalloPay Seeker: pay with any token, settle in exact USDC, gated by Seeker Genesis Token and a Rug-Pull Circuit Breaker
 
 ## One-line summary
 
-A native Android checkout for Solana Mobile: scan a merchant QR or tap an NFC tag priced in KRW or USD and pay with any token. A fail-closed Rug-Pull Circuit Breaker scores the token on live CoinGecko data in about 0.3 s, blocks it under 60/100, and offers a one-tap USDC safe route.
+A native Android checkout for Solana Mobile: scan a merchant QR or tap an NFC tag priced in KRW or USD and pay with any token. Seeker Genesis Token holders pay 0 % fee with priority settlement, a fail-closed Rug-Pull Circuit Breaker blocks tokens scoring under 60/100 on live CoinGecko data, Jupiter ExactOut settles the merchant in exact USDC, and Android BiometricPrompt runs before every Mobile Wallet Adapter signature.
 
 ## Description
 
@@ -61,6 +63,14 @@ On Devnet the token leg settles in SOL, and the on-chain memo records `paywith=B
 
 Merchant mode creates the fiat-priced QR code, writes the NFC tag, and can run the whole payment on one device. The home screen shows live SOL, USDC and SKR rates in won, the wallet balance, and payment history with spend PnL: what the coins you spent are worth now compared with checkout time.
 
+## Seeker chain core (v1.2)
+
+Payment order on the phone: **SGT VIP → Circuit Breaker → Jupiter ExactOut → exact USDC → BiometricPrompt → MWA signAndSendTransactions.**
+
+1. **SGT on-chain VIP gate.** MWA `signIn()` on a server-issued SIWS payload; the Worker verifies the signature (key derived from the address), then reads Token-2022 accounts on **Solana mainnet**. An SGT counts only when the mint's `TokenGroupMember` and `MetadataPointer` both point at the SGT group `GT22s89nU4iWFkNXj1Bw6uYhJJWDRPpShHt4Bk8f99Te` (the official `@solana-mobile/skr-genesis-token` rule). Holders get an address-bound 24 h **VIP pass**: DalloPay fee **0 %** (standard 0.5 %, charged as a separate leg so the merchant always gets the exact amount) and **priority settlement** (`SetComputeUnitPrice` 200,000 µlamports/CU). When the Worker's RPC is throttled, the signature is still verified server-side and the phone reads the SGT itself from mainnet. Live check on 2026-12-08: a real holder (`HDGA…A6ZZ`) has 1 SGT; the demo wallet has none.
+2. **Pay-With-Any-Token → exact USDC.** `GET /settle/quote` asks Jupiter (`swapMode=ExactOut`) how much of the token buys exactly the merchant's USDC plus the fee. `POST /settle/build` composes one mainnet v0 transaction (compute budget → Jupiter swap → merchant USDC ATA → `TransferChecked` of the exact USDC with a **Solana Pay reference** → fee leg → memo) and dry-runs it with `simulateTransaction`. Live on 2026-12-08: 2,603,991 BONK → merchant **+5.000000 USDC (exact: true)**, 159,428 CU, fee 0.025 USDC; VIP tier: fee 0, merchant +5.000000. The app is on Devnet (no Jupiter liquidity there), so the signed leg pays the exact devnet USDC with the same reference, and the receipt finds the payment with `getSignaturesForAddress(reference)`.
+3. **Rug-Pull Circuit Breaker + Biometric gate.** Score < 60 → BLOCK, fail-closed, USDC safe route (live: the 1.4-minute-old "mayhem" pool scored 6 with $2.2K liquidity; BONK scored 100). After an ALLOW, `expo-local-authentication` shows the Android **BiometricPrompt**; only then does MWA open. A cancel or failed match stops the payment before anything is signed.
+
 ## Native Android app (not a WebView)
 
 - Created with `npx solana-mobile@latest create` from the official `expo-web3js-minimal` template (Expo / React Native, new architecture).
@@ -84,6 +94,8 @@ Every call goes through a Cloudflare Worker proxy. The app never holds a CoinGec
 | `GET /onchain/networks/solana/new_pools` | Pay | Newest Solana launch, offered as a live "🔥" pay-with token |
 | Circuit Breaker `/guard` | Pay, `dallopay://guard` | Server-side, parallel token + `/info` + `/pools` (+ `/top_holders`) → 0–100 verdict |
 
+Non-CoinGecko Worker routes added in v1.2: `GET /settle/quote`, `POST /settle/build` (Jupiter lite-api + mainnet `simulateTransaction`), `GET /seeker/sgt` (read-only SGT lookup).
+
 **Powered by CoinGecko API (https://www.coingecko.com/en/api).** Every screen that shows CoinGecko data carries this link. The Home footer and the Settings & About screen show it with the full URL.
 
 ## Proxy security
@@ -104,10 +116,11 @@ Android app (APK) ──▶ Cloudflare Worker /cg/<path> ──▶ pro-api.coing
 ## How Solana Mobile is used
 
 - **Mobile Wallet Adapter:** `connect()`, `signAndSendTransactions()` for SOL `transfer` or USDC `transferChecked` plus an SPL Memo, and `signIn()`.
-- **Seeker Genesis Token:** SIWS through MWA, then a server-side check with `@solana-mobile/skr-genesis-token`.
+- **Seeker Genesis Token:** SIWS through MWA, then a server-side check with `@solana-mobile/skr-genesis-token`; holders get the SGT VIP tier (0 % fee, priority settlement).
+- **BiometricPrompt before MWA:** `expo-local-authentication` gates every `signAndSendTransactions`.
 - **SKR:** live SKR price on Home and a one-tap safety check.
 - **Camera and NFC:** QR scanning and NFC Tap-to-Pay.
-- **dApp Store readiness:** package `app.dallopay.seeker`, versionCode 1, adaptive and monochrome icons, a 512 px store icon, and permission strings for camera and NFC.
+- **dApp Store readiness:** package `app.dallopay.seeker`, version 1.2.0 (versionCode 3), adaptive and monochrome icons, a 512 px store icon, and permission strings for camera and NFC.
 
 ## Screenshots
 
@@ -130,29 +143,29 @@ Raw links:
 5. Circuit Breaker: on Pay, under *Pay with anything*, tap **BONK** to see an ALLOW. Tap the **🔥 newest launch** to see a BLOCK, then tap **Pay with USDC** (or SOL) in the sheet.
 6. Token Check: tap BONK, JUP, WIF or SKR for the safety report.
 
-## 3-minute demo video: scenario (2:37)
+## Demo video v1.2: scenario (2:55)
 
-| # | Scene | What is shown |
-|---|---|---|
-| 1 | Title | DalloPay Seeker: pay with anything, protected by a rug-pull circuit breaker, powered by the CoinGecko API |
-| 2 | Problem | Three questions: price in tokens now? about to rug? one tap? |
-| 3 | Home *(real APK)* | Live SOL / USDC / SKR rates via the proxy, Connect Wallet (MWA) |
-| 4 | Connect & airdrop *(illustrated)* | Wallet approval, 1 SOL devnet airdrop |
-| 5 | Merchant *(illustrated)* | ₩12,000 → fiat-priced QR / NFC tag |
-| 6 | Scan *(real APK)* | Camera QR, NFC tap, demo order |
-| 7 | Checkout *(real APK)* | Won → SOL/USDC quote locked 30 s |
-| 8 | Pay with anything *(v1.1 UI, live /guard data)* | BONK → score 100, ALLOW, ≈ 4.70M Bonk |
-| 9 | Circuit Breaker *(v1.1 UI, live /guard data)* | Poppy +858 % / 16 h pool / $69.5K → 35, BLOCK, one tap → 9.08 USDC |
-| 10 | Sign & send *(illustrated)* | MWA approval, memo with the guard result, devnet confirmation |
-| 11 | Token Check *(real APK)* | Full safety report |
-| 12 | Architecture | Key only in the Worker; Circuit Breaker, agent API and deep links; Powered by CoinGecko API |
-| 13 | Seeker | SIWS + server-side Seeker Genesis Token check |
-| 14 | Outro | Repo, APK v1.1.0, attribution |
+`docs/demo-video.mp4`, 1920×1080, English TTS narration with burned-in subtitles (also `docs/demo-video.srt`). Each scene carries a label saying what kind it is. All numbers are live data captured on 2026-12-08.
 
-Every scene carries an on-screen label saying which kind it is.
+| # | Scene | Label | What is shown |
+|---|---|---|---|
+| 1 | Title | LIVE DATA | Three chain-core features, real v1.1 APK Home screen |
+| 2 | Flow | FLOW | SGT VIP → Circuit Breaker → Jupiter exact USDC → BiometricPrompt → MWA |
+| 3 | SGT gate | LIVE MAINNET DATA | SIWS → Worker verify → Token-2022 read; real holder has 1 SGT, demo wallet none |
+| 4 | VIP tier | FEE POLICY | 0.5 % → 0 %, priority 200,000 µlamports/CU, 24 h address-bound pass |
+| 5 | Circuit Breaker | LIVE /guard | BONK 100 ALLOW vs a 1.4-minute-old pool 6 BLOCK, USDC safe route |
+| 6 | Jupiter quote | LIVE JUPITER QUOTE | 2,603,991 BONK → exactly 5 USDC, one mainnet transaction, six legs |
+| 7 | Simulation | LIVE MAINNET SIMULATION | merchant +5.000000 USDC exact, standard vs VIP |
+| 8 | Biometric → MWA | ILLUSTRATED | real `pay()` code order + BiometricPrompt illustration |
+| 9 | Devnet leg | CODE PATH | exact devnet USDC + Solana Pay reference, verify by reference |
+| 10 | Outro | ATTRIBUTION | Powered by CoinGecko API, links |
+
+The v1.2 video is built from live API and mainnet data rather than an emulator screen capture: the 8 GB build machine ran out of memory with the emulator (Android "system isn't responding"). The v1.1 video keeps the real APK screen captures.
 
 ## Known limits (honest status, 2026-12-08)
 
 - **CoinGecko plan.** The hosted proxy runs a Demo key, because the Analyst key is not issued yet. The code defaults to Analyst (`pro-api`) and needs one secret plus one line to switch.
-- **Seeker Genesis Token lookup.** It needs a dedicated mainnet RPC (`SOLANA_MAINNET_RPC_URL`). Every keyless public node refuses or rate-limits Cloudflare Worker egress for the token-account lookup, so `/seeker/verify` returns `503 rpc_unavailable` after verifying the SIWS signature. It never reports "not a Seeker owner" by mistake.
-- **Devnet settlement.** Payments settle on Devnet. Paying with a long-tail token settles in SOL there, with the token and guard result recorded in the memo. On mainnet that leg would be a token→USDC/SOL swap.
+- **Seeker Genesis Token lookup on the Worker.** Keyless public nodes refuse Cloudflare egress for the token-account lookup (2026-12-08: mainnet-beta 403, publicnode "indexed requests require a personal token", OnFinality 429), so without `SOLANA_MAINNET_RPC_URL` the Worker answers `503 rpc_unavailable` after verifying the SIWS signature. Since v1.2 the phone then reads the SGT from mainnet itself (same rule) and the pass records `source: device`. A dedicated RPC (one secret) puts the read back on the server.
+- **Devnet settlement.** Payments settle on Devnet. The Jupiter swap is proven by a mainnet `simulateTransaction` dry run (simulated as a public holder of the token when the connected wallet has no mainnet balance; nothing is signed). The signed Devnet leg pays the exact devnet USDC amount with the same Solana Pay reference; a wallet without devnet USDC falls back to SOL and the screen says so.
+- **Fee vault.** The DalloPay fee goes to an off-curve address derived from the seed `dallopay-fee-vault` (nobody holds its key) until a real treasury is set with `DALLOPAY_FEE_WALLET`.
+- **Biometric on devices without a screen lock.** The prompt cannot be shown; the receipt says "no screen lock · wallet approval only" instead of claiming a biometric check.

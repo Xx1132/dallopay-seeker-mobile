@@ -1,8 +1,10 @@
 # DalloPay Seeker — Scan, Check & Tap-to-Pay on Solana
 
-> **⬇️ Download the APK:** **[dallopay-seeker.apk (v1.1.0)](https://github.com/Xx1132/dallopay-seeker-mobile/releases/latest/download/dallopay-seeker.apk)** · [All releases](https://github.com/Xx1132/dallopay-seeker-mobile/releases)
+> **⬇️ Download the APK:** **[dallopay-seeker.apk (v1.2.0)](https://github.com/Xx1132/dallopay-seeker-mobile/releases/latest/download/dallopay-seeker.apk)** · [All releases](https://github.com/Xx1132/dallopay-seeker-mobile/releases)
 >
-> **▶️ Demo video (2:37, 1080p, English narration):** **[seeker-demo.mp4](https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.1.0/seeker-demo.mp4)** (also in [`docs/seeker-demo.mp4`](docs/seeker-demo.mp4)). Scenes come in three kinds, and each one is labelled on screen:
+> **▶️ Demo video v1.2 (2:55, 1080p, English narration + subtitles):** **[demo-video.mp4](https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.2.0/demo-video.mp4)** (also [`docs/demo-video.mp4`](docs/demo-video.mp4), subtitles [`docs/demo-video.srt`](docs/demo-video.srt)). It walks through the Seeker chain core with live data captured on 2026-12-08: mainnet SGT read, `/guard` ALLOW vs BLOCK, the Jupiter ExactOut quote and the mainnet `simulateTransaction` (merchant +5.000000 USDC exact). Scene labels say which scenes are live data, code paths or illustrations.
+>
+> **▶️ Earlier demo video v1.1 (2:37):** **[seeker-demo.mp4](https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.1.0/seeker-demo.mp4)** (also in [`docs/seeker-demo.mp4`](docs/seeker-demo.mp4)). Scenes come in three kinds, and each one is labelled on screen:
 > - *REAL APK SCREEN*: captures of the release APK running on an Android emulator.
 > - *MOCKUP OF v1.1 UI · LIVE /guard DATA*: the Pay-With-Anything and Circuit Breaker scenes, drawn from the v1.1 screens. Every number in them comes from the live `/guard` endpoint on 2026-12-08: BONK 100 → ALLOW, Poppy 35 → BLOCK.
 > - *ILLUSTRATED FLOW*: wallet approval, airdrop, merchant QR and payment success.
