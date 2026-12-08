@@ -2,7 +2,12 @@
 
 > **⬇️ Download the APK:** **[dallopay-seeker.apk (v1.1.0)](https://github.com/Xx1132/dallopay-seeker-mobile/releases/latest/download/dallopay-seeker.apk)** · [All releases](https://github.com/Xx1132/dallopay-seeker-mobile/releases)
 >
-> **▶️ Demo video (2:56, 1080p, English narration):** **[seeker-demo.mp4](https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.0.0/seeker-demo.mp4)** (also in [`docs/seeker-demo.mp4`](docs/seeker-demo.mp4)). Scenes tagged *REAL APK SCREEN* are captures of the release APK on an Android emulator. Scenes tagged *ILLUSTRATED FLOW* (wallet approval, airdrop, ₩12,000 merchant QR, payment success) are motion-graphics mockups of the same flow, because the 8 GB build host could not run the emulator and a wallet at once for screen recording.
+> **▶️ Demo video (2:37, 1080p, English narration):** **[seeker-demo.mp4](https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.1.0/seeker-demo.mp4)** (also in [`docs/seeker-demo.mp4`](docs/seeker-demo.mp4)). Scenes come in three kinds, and each one is labelled on screen:
+> - *REAL APK SCREEN*: captures of the release APK running on an Android emulator.
+> - *MOCKUP OF v1.1 UI · LIVE /guard DATA*: the Pay-With-Anything and Circuit Breaker scenes, drawn from the v1.1 screens. Every number in them comes from the live `/guard` endpoint on 2026-12-08: BONK 100 → ALLOW, Poppy 35 → BLOCK.
+> - *ILLUSTRATED FLOW*: wallet approval, airdrop, merchant QR and payment success.
+>
+> The 8 GB build host could not run the emulator and a wallet at the same time to record them.
 >
 > A native Android app (Expo / React Native, **not** a WebView or PWA) for the **Solana Mobile × CoinGecko, Seeker Mobile Apps** track.
 > 🆕 **Built from scratch on 2026-12-07**, after the 2026-12-01 cutoff, with `npx solana-mobile@latest create` (template `expo-web3js-minimal`).
@@ -15,7 +20,7 @@ DalloPay turns a phone into a crypto checkout, and the flow only works on a phon
 
 ### ⚡ Pay-With-Anything + Rug-Pull Circuit Breaker
 
-Customers can try to pay with **any SPL token**: BONK, WIF, SKR, JUP, or a memecoin that launched an hour ago. Before the wallet opens, the Worker pulls **CoinGecko Analyst** onchain data for that token in parallel (token, `/info`, `/pools`, `/top_holders`, edge-cached) and scores it 0–100 for **this payment size**:
+Customers can try to pay with **any SPL token**: BONK, WIF, SKR, JUP, or a memecoin that launched an hour ago. Before the wallet opens, the Worker pulls CoinGecko onchain data for that token in parallel (token, `/info`, `/pools`, `/top_holders`, edge-cached) and scores it 0–100 for **this payment size**:
 
 | Signal | Source | Effect |
 |---|---|---|
@@ -30,7 +35,14 @@ Customers can try to pay with **any SPL token**: BONK, WIF, SKR, JUP, or a memec
 - **Score ≥ 60** → the payment goes ahead and the app shows the token amount (≈ N BONK).
 - **Score < 60, a hard block, or no data** → **fail-closed**. The Pay button locks, and a **"Circuit Breaker tripped"** sheet lists the reasons with a one-tap **"Pay ₩12,000 with USDC"** safe route (or SOL). The merchant still gets paid; the customer never touches the rug.
 
-Live results on 2026-12-08 for an $8.50 bill: BONK 100, WIF 100, JUP 95, SKR 60 → **ALLOW**. Trending launches at +816 % / +847 % in 24 h with $60–70K pools → **35, BLOCK**. A −72 % / $15K pool → **35, BLOCK**.
+Live `/guard` results on 2026-12-08 for an $8.50 bill:
+- **ALLOW:** BONK 100, WIF 100, JUP 95, SKR 60.
+- **BLOCK:**
+  - Poppy (+858 % in 24 h, $69.5K, 16 h-old pool) scored 35.
+  - SANTAHAT (+720 %) scored 35.
+  - QBTC (−71 %, $15.6K) scored 35.
+  - Minutes-old pump.fun pools with $0.8–2.7K liquidity scored 0–36.
+- **Latency:** about 0.3 s on a cold check, which runs four CoinGecko calls in parallel, and 5–25 ms from the Worker's in-memory cache.
 
 On Devnet the "pay with token" leg settles in SOL. The token, its guard score and any re-route are written into the on-chain memo (`…|paywith=BONK|guard=100` or `…|guard=BLOCK:POPPY->USDC`). On mainnet that leg is a token→USDC/SOL swap.
 
@@ -66,7 +78,13 @@ Code: [`proxy/src/guard.js`](proxy/src/guard.js) holds the pure scorer, unit-tes
 
 ## How the CoinGecko API is used
 
-The app **never holds a CoinGecko key**. Every call goes through a small **Cloudflare Worker proxy** in `/proxy`. The key exists only as a Worker secret. The proxy talks **only** to the CoinGecko **Analyst** (Pro) API at `pro-api.coingecko.com` with `x-cg-pro-api-key`. There is **no Demo-key fallback**: a missing or rejected key returns `503`, and the Circuit Breaker treats that as a **BLOCK**.
+The app **never holds a CoinGecko key**. Every call goes through a small **Cloudflare Worker proxy** in `/proxy`. The key exists only as a Worker secret. The CoinGecko plan is set explicitly per deployment with `COINGECKO_PLAN`:
+- The default, `analyst`, uses `pro-api.coingecko.com` with `x-cg-pro-api-key` and the Analyst-only `/top_holders`.
+- `demo` uses `api.coingecko.com` with `x-cg-demo-api-key`.
+
+There is **no runtime fallback** between plans. If the configured key is missing or rejected, the proxy returns that error and the Circuit Breaker treats it as a **BLOCK**; it never silently switches to a free endpoint.
+
+> **Hosted proxy status (2026-12-08):** runs `COINGECKO_PLAN = "demo"` on a Demo key, because the Analyst key has not been issued yet. On this plan the scorer uses the `/info` holder distribution instead of `/top_holders`. To switch, run `npx wrangler secret put COINGECKO_API_KEY` with the Analyst key, delete the `COINGECKO_PLAN` line in `proxy/wrangler.toml`, then `npx wrangler deploy`. `node proxy/test/siws-e2e.mjs` then checks `pro-api /ping` and `/top_holders` for 200.
 
 ```
  Android app (APK)                    Cloudflare Worker (proxy/)                 CoinGecko
@@ -131,7 +149,7 @@ cd android && ./gradlew assembleRelease   # -> app/build/outputs/apk/release/app
 
 ```bash
 cd proxy && npm install
-npx wrangler secret put COINGECKO_API_KEY        # CoinGecko Analyst key (pro-api). No Demo fallback.
+npx wrangler secret put COINGECKO_API_KEY        # CoinGecko Analyst key (pro-api); a Demo key needs COINGECKO_PLAN="demo"
 npx wrangler secret put SIWS_SECRET              # any random string of 32+ bytes
 npx wrangler secret put SOLANA_MAINNET_RPC_URL   # e.g. Helius,QuickNode (comma-separated = fallback order)
 npx wrangler deploy
@@ -202,6 +220,10 @@ MIT
 
 ## Build & verification log
 
-- **Release APK**: built by GitHub Actions ([`android-release.yml`](.github/workflows/android-release.yml)) from tag `v1.0.0`. The workflow runs `tsc`, `expo lint`, `expo prebuild` and `gradlew assembleRelease` (arm64-v8a, armeabi-v7a, x86_64), then checks that the bundle has no CoinGecko key header. The full Gradle log (`build-release.log`, `BUILD SUCCESSFUL`) is attached to the Release.
+- **Release APK**: built by GitHub Actions ([`android-release.yml`](.github/workflows/android-release.yml)) from tag `v1.1.0` (earlier: `v1.0.0`). The workflow runs `tsc`, `expo lint`, `expo prebuild` and `gradlew assembleRelease` (arm64-v8a, armeabi-v7a, x86_64), then checks that the bundle has no CoinGecko key header. The full Gradle log (`build-release.log`, `BUILD SUCCESSFUL`) is attached to the Release.
+- **Circuit Breaker**:
+  - `npm test` in `proxy/` runs 7 unit tests: ALLOW, BLOCK + USDC route, fail-closed on missing data, honeypot, price-impact breaker, stablecoin peg, and JSON parsing. All pass.
+  - The live e2e run (2026-12-08) passes `/guard` BONK → ALLOW 100 (cold 359 ms, warm 5 ms), out-of-range amount → 400, unknown mint → BLOCK + USDC, agent-compatible `POST /api/guard` → 200, and `/api/policy` → 200.
+- **Seeker Genesis Token RPC**: `/health?deep=1` probes every RPC in the chain and reports host only. On 2026-12-08, Solana Labs returned 403, OMNIA returned 429, and PublicNode answered `getSlot` with 200 but rate-limited the token-account lookup with 429. So `/seeker/verify` still returns `503 rpc_unavailable` until a dedicated `SOLANA_MAINNET_RPC_URL` (Helius, QuickNode, …) is set.
 - **Proxy**: `/health` returns `coingecko.ok: true`. Paths outside the allow-list return `403`. `node proxy/test/siws-e2e.mjs` confirms that the server accepts a valid SIWS signature and rejects wrong-key signatures, replays and tampered payloads.
 - **On device**: the release APK installs and runs on an Android 15 emulator. Live CoinGecko rates, Token Check, the fiat→SOL quote and the camera scanner were all exercised; the screenshots above come from that run. `Connect Wallet` opens the MWA fakewallet (`com.solana.mobilewalletadapter.fakewallet`).
