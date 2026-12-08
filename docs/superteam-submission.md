@@ -6,13 +6,16 @@ Copy each block into the matching field of the Superteam Earn form.
 
 | | |
 |---|---|
-| **APK (direct download, v1.2.0)** | https://github.com/Xx1132/dallopay-seeker-mobile/releases/latest/download/dallopay-seeker.apk |
+| **APK (direct download, v1.3.0)** | https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.3.0/dallopay-seeker.apk (launch smoke-tested on an Android 14 emulator before release; [APK key scan](https://github.com/Xx1132/dallopay-seeker-mobile/blob/main/docs/apk-scan-v1.3.0.txt)) |
+| **Demo video v1.3 (real Android 14 emulator, under 3 min)** | https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.3.0/demo-video.mp4 (also `docs/demo-video.mp4`, subtitles `docs/demo-video.srt`) |
+| **dApp Store package** | https://github.com/Xx1132/dallopay-seeker-mobile/tree/main/publishing |
+| **Privacy Policy / Terms** | https://github.com/Xx1132/dallopay-seeker-mobile/blob/main/docs/privacy-policy.md · https://github.com/Xx1132/dallopay-seeker-mobile/blob/main/docs/terms.md |
 | **Release page** | https://github.com/Xx1132/dallopay-seeker-mobile/releases/latest |
 | **GitHub repository** | https://github.com/Xx1132/dallopay-seeker-mobile |
 | **Proxy health check** | https://dallopay-seeker-proxy.nanna5934.workers.dev/health |
 | **Circuit Breaker (live)** | https://dallopay-seeker-proxy.nanna5934.workers.dev/guard?mint=DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263&amount_usd=9 |
 | **Guard policy / integration points** | https://dallopay-seeker-proxy.nanna5934.workers.dev/api/policy |
-| **Demo video v1.2 (2:55, 1080p, English narration + burned-in subtitles)** | https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.2.0/demo-video.mp4 (a 90-second cut is in the repo: `docs/demo-video.mp4`, subtitles `docs/demo-video.srt`) |
+| **Earlier demo video v1.2 (2:55)** | https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.2.0/demo-video.mp4 (the 90-second web-preview cut: `docs/demo-video-v1.2-90s.mp4`) |
 | **Earlier demo video v1.1 (2:37)** | https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.1.0/seeker-demo.mp4 |
 | **Exact-USDC settlement (live quote)** | https://dallopay-seeker-proxy.nanna5934.workers.dev/settle/quote?input=DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263&usdc=5&vip=0 |
 
@@ -22,7 +25,7 @@ DalloPay Seeker: pay with any token, settle in exact USDC, gated by Seeker Genes
 
 ## One-line summary
 
-A native Android checkout for Solana Mobile: scan a merchant QR or tap an NFC tag priced in KRW or USD and pay with any token. Seeker Genesis Token holders pay 0 % fee with priority settlement, a fail-closed Rug-Pull Circuit Breaker blocks tokens scoring under 60/100 on live CoinGecko data, Jupiter ExactOut settles the merchant in exact USDC, and Android BiometricPrompt runs before every Mobile Wallet Adapter signature.
+A native Android checkout for Solana Mobile: pay a `.skr` name, a merchant QR or an NFC tag with any token, get phone-native payment, POS and rate alerts, and scan a merchant QR or tap an NFC tag priced in KRW or USD and pay with any token. Seeker Genesis Token holders pay 0 % fee with priority settlement, a fail-closed Rug-Pull Circuit Breaker blocks tokens scoring under 60/100 on live CoinGecko data, Jupiter ExactOut settles the merchant in exact USDC, and Android BiometricPrompt runs before every Mobile Wallet Adapter signature.
 
 ## Description
 
@@ -62,6 +65,19 @@ On Devnet the token leg settles in SOL, and the on-chain memo records `paywith=B
 - Deep links `dallopay://pay?…&paywith=<mint>` and `dallopay://guard?mint=…&amount_usd=…`.
 
 Merchant mode creates the fiat-priced QR code, writes the NFC tag, and can run the whole payment on one device. The home screen shows live SOL, USDC and SKR rates in won, the wallet balance, and payment history with spend PnL: what the coins you spent are worth now compared with checkout time.
+
+## v1.3: the phone-only last mile
+
+- **`.skr` and `.sol` names.** The recipient field (new Send screen), `dallopay://pay?to=name.skr…` and `solana:name.sol?…` QR codes and NFC tags accept a name. The phone resolves it on Solana mainnet: AllDomains ANS for `.skr` (and every other ANS TLD, derivation ported from `@onsol/tldparser` and cross-checked on four real names), SNS for `.sol`, NFT-wrapped names resolve to the holder. The checkout shows name + address and stays locked until the name resolves.
+- **Notifications** (`expo-notifications`, all local): payment confirmed; payment received (Merchant → *Wait for payment (POS)* watches the order's Solana Pay reference); target-rate alert for SOL / USDC / SKR in KRW / USD, checked on every 30 s refresh and by an `expo-background-task` job (~15 min, app closed). Tapping an alert opens **Pay-With-Anything**; Settings → *Send test notification* proves it in one tap.
+- **POS feedback:** success / block / offline haptics with synthesized chimes, and an offline banner that also disables Pay.
+- **Zero-crash wallet path:** *Connect & Sign* checks for an installed MWA wallet first (`<queries>` for `solana-wallet`), signs a message, and explains no wallet, cancel, decline, timeout and closed session with a *Try again*; a root error boundary catches any render error. The first v1.3.0 build crashed at start-up (R8 stripped WorkManager's Room constructor); it was found by the emulator recording, fixed with keep rules, and the release workflow now publishes only after a launch smoke test on an Android 14 emulator passes. The emulator demo run then found a second one: once a wallet had connected, every later cold start (for example from an NFC payment link) failed, because the wallet library restored `account.address` as a string. The provider now uses a cache that revives it as a PublicKey ([`lib/wallet-revive.ts`](../lib/wallet-revive.ts), regression test `tests/wallet-revive.test.mts`), Two more, found the same way: after a link cold start the checkout's close button did nothing (it now goes home), and a second payment link opened while checkout was open kept the previous token and Solana Pay reference (checkout now remounts per request, so a POS never misses a payment). The final v1.3.0 APK has all four fixes (sha256 `fa938753…`, [scan record and build history](apk-scan-v1.3.0.txt)).
+- **No key in the APK, proven:** CI unzips the release APK and string-scans every file for a `CG-…` key, both key headers, both API hosts and the secret's name. All clean; only the proxy host is present (`apk-key-scan.txt` on the release).
+- **Solana dApp Store package:** `publishing/` with the listing, a 512×512 opaque icon, a 1200×600 banner, four screenshots, Privacy Policy and Terms URLs and a checker.
+
+## What was built from 1 Dec onwards
+
+DalloPay already existed before December as **dallopay.com**, a web service for non-custodial stablecoin payment links, plus a separate Android app and the `dallopay-mcp` server, in other repositories. **None of that code is in this repository**; it reuses only the name, the logo and the idea of fiat-priced payment requests. Everything here (the native app, the Worker proxy, every APK, v1.0 to v1.3) was created for this hackathon; the first commit is 2026-12-07 15:15 UTC.
 
 ## Seeker chain core (v1.2)
 
@@ -120,7 +136,7 @@ Android app (APK) ──▶ Cloudflare Worker /cg/<path> ──▶ pro-api.coing
 - **BiometricPrompt before MWA:** `expo-local-authentication` gates every `signAndSendTransactions`.
 - **SKR:** live SKR price on Home and a one-tap safety check.
 - **Camera and NFC:** QR scanning and NFC Tap-to-Pay.
-- **dApp Store readiness:** package `app.dallopay.seeker`, version 1.2.0 (versionCode 3), adaptive and monochrome icons, a 512 px store icon, and permission strings for camera and NFC.
+- **dApp Store readiness:** package `app.dallopay.seeker`, version 1.3.0 (versionCode 4), adaptive and monochrome icons, and the `publishing/` package (listing, 512 icon, 1200×600 banner, 4 screenshots, privacy and terms URLs). Submitting it needs the owner's portal account, KYC, publisher wallet and an upload key.
 
 ## Screenshots
 
@@ -135,6 +151,8 @@ Raw links:
 - https://raw.githubusercontent.com/Xx1132/dallopay-seeker-mobile/main/docs/screenshots/check.png
 
 ## Try it in two minutes
+
+New in v1.3: Home → *Send to name.skr / .sol* (try `lorena.skr`); Settings → *Send test notification*, tap it; Settings → *Connect & Sign*; Merchant → *Wait for payment (POS)*.
 
 1. Install the APK on an Android phone or emulator, plus a Solana wallet (on an emulator: `npx solana-mobile@latest device install fakewallet`).
 2. Home: Connect Wallet, then Airdrop 1 SOL (Devnet).
@@ -163,6 +181,11 @@ The v1.2 release asset, 1920×1080, English TTS narration with burned-in subtitl
 The v1.2 video is built from live API and mainnet data rather than an emulator screen capture: the 8 GB build machine ran out of memory with the emulator (Android "system isn't responding"). The v1.1 video keeps the real APK screen captures.
 
 ## Known limits (honest status, 2026-12-08)
+
+- **Devnet faucet.** Devnet's RPC faucet now answers 410 "faucet is closed on this cluster", so in-app *Airdrop 1 SOL* points to faucet.solana.com (copy address) instead. The v1.3 demo therefore shows MWA connect and message signing, not a signed devnet transfer.
+- **Release signing.** The v1.3.0 APK is signed with Expo's debug keystore (installable for judging). The dApp Store needs an upload key; CI signs with one as soon as the repository secrets exist (`publishing/README.md`).
+- **Emulator demo, not hardware.** The v1.3 film is a real Android 14 emulator (GitHub Actions) with the MWA fakewallet. Camera QR scanning and a physical NFC tap cannot run there; the NFC scene delivers the same `NDEF_DISCOVERED` intent Android sends on a tap.
+- **`.sol` names** resolve to the registry owner (or NFT holder); SNS SOL records that point elsewhere are not read.
 
 - **CoinGecko plan.** The hosted proxy runs a Demo key, because the Analyst key is not issued yet. The code defaults to Analyst (`pro-api`) and needs one secret plus one line to switch.
 - **Seeker Genesis Token lookup on the Worker.** Keyless public nodes refuse Cloudflare egress for the token-account lookup (2026-12-08: mainnet-beta 403, publicnode "indexed requests require a personal token", OnFinality 429), so without `SOLANA_MAINNET_RPC_URL` the Worker answers `503 rpc_unavailable` after verifying the SIWS signature. Since v1.2 the phone then reads the SGT from mainnet itself (same rule) and the pass records `source: device`. A dedicated RPC (one secret) puts the read back on the server.

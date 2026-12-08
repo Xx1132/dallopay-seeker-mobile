@@ -1,0 +1,61 @@
+# DalloPay Seeker v1.3.0 APK: secret scan and launch check (2026-12-09)
+
+## CI scan (release asset apk-key-scan.txt)
+APK: app-release.apk  sha256: fa938753f07c1a8615673f5363e4923e59347fcd80d886b3a39014ba51046773
+files scanned: 1509  bytes: 140509183
+scanned at: 2026-12-08T17:39:56Z
+clean  CG-[A-Za-z0-9]{20,}
+clean  x-cg-pro-api-key
+clean  x-cg-demo-api-key
+clean  pro-api\.coingecko\.com
+clean  //api\.coingecko\.com
+clean  COINGECKO_API_KEY
+ok     proxy host present (all CoinGecko calls go through it)
+
+
+## Re-scan of the downloaded release asset (scripts/scan-apk-secrets.sh, Windows host)
+APK: dallopay-seeker.apk  sha256: fa938753f07c1a8615673f5363e4923e59347fcd80d886b3a39014ba51046773
+files scanned: 1432  bytes: 140442512
+scanned at: 2026-12-08T17:43:47Z
+clean  CG-[A-Za-z0-9]{20,}
+clean  x-cg-pro-api-key
+clean  x-cg-demo-api-key
+clean  pro-api\.coingecko\.com
+clean  //api\.coingecko\.com
+clean  COINGECKO_API_KEY
+ok     proxy host present (all CoinGecko calls go through it)
+
+## v1.3 code in the Hermes bundle (byte search, count)
+ALT Name Service: 1
+SPL Name Service: 1
+Wait for payment (POS): 1
+Connect & Sign: 1
+dallopay-rate-alert: 1
+faucet.solana.com: 2
+authorization-cache: 1
+
+## Manifest (binary XML, UTF-16 search)
+solana-wallet: present
+POST_NOTIFICATIONS: present
+RECORD_AUDIO: absent
+ABIs: arm64-v8a armeabi-v7a x86_64
+
+## Launch smoke test (release asset launch-smoke.txt, GitHub Actions Android 14 emulator)
+apk: dallopay-seeker.apk
+android: 14
+front after 30 s:     topResumedActivity=ActivityRecord{b374709 u0 app.dallopay.seeker/.MainActivity t8}
+PASS: app running, no crash
+
+## Signing (apksigner verify --print-certs, v2 scheme)
+V2 Signer: certificate DN: CN=Android Debug, OU=Android, O=Unknown, L=Unknown, ST=Unknown, C=US
+V2 Signer: certificate SHA-256 digest: fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c
+This is Expo's debug keystore: fine to install for judging, not accepted by the dApp Store (see publishing/README.md).
+
+## Build history of the v1.3.0 tag
+Each earlier build was deleted from the release when the emulator found a problem; only this one is published.
+- 1st (sha256 55fcc7a6...): crashed at start-up, R8 had stripped WorkManager's Room constructor. Fixed with keep rules; the release job now waits for the launch check.
+- 2nd (fef70db5...): passed; replaced to add the devnet-faucet fallback.
+- 3rd (fb00d834...): every cold start after a wallet had connected crashed ("undefined is not a function": the wallet library restored account.address as a string). Fixed in lib/wallet-revive.ts, regression test tests/wallet-revive.test.mts.
+- 4th (c5254155...): after an NFC/link cold start the close button did nothing (no screen to go back to). Fixed: close goes home.
+- 5th (fa2127da...): a second payment link opened while checkout was open kept the previous token, asset and Solana Pay reference. Fixed: Pay and Send remount per request.
+- 6th, this build: all four fixes; the v1.3 demo film is recorded on it.

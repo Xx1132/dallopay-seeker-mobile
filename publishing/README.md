@@ -8,7 +8,7 @@ published limits (all pass for v1.3.0).
 | [`config.yaml`](config.yaml) | name, descriptions, URLs, testing notes, release file | name 15/25 chars, short description 46/50 |
 | [`media/icon-512.png`](media/icon-512.png) | 512×512, opaque background | ✓ no alpha channel |
 | [`media/banner-1200x600.png`](media/banner-1200x600.png) | 1200×600 | ✓ |
-| `media/screenshot-1-home.png` … `-4-check.png` | 4–8, one size, < 3 MB, ≥ 1080 px recommended | ✓ 4 × 1170×2532 portrait. Captured from the release APK on an Android 15 emulator (v1.1/v1.2 screens) |
+| `media/screenshot-1-home.png` … `-4-merchant.png` | 4–8, one size, < 3 MB, ≥ 1080 px recommended | ✓ 4 × 1080×2400 portrait: home after MWA connect, a new launch blocked by the Circuit Breaker, paying `lorena.skr`, the merchant QR with POS waiting. Captured from the v1.3.0 release APK on the Android 14 emulator in the demo recording run (GitHub Actions). |
 | [Privacy Policy](../docs/privacy-policy.md) | public HTTPS link | `https://github.com/Xx1132/dallopay-seeker-mobile/blob/main/docs/privacy-policy.md` |
 | [Terms of Use](../docs/terms.md) | public HTTPS link | `https://github.com/Xx1132/dallopay-seeker-mobile/blob/main/docs/terms.md` |
 | Release APK | signed release build with arm64-v8a, ≤ 2 GB | `https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.3.0/dallopay-seeker.apk`, built by GitHub Actions. ⚠ debug-signed until the upload key below is set |

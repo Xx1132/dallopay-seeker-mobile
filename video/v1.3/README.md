@@ -11,11 +11,16 @@ profile) running the **v1.3.0 release APK** and the official Mobile Wallet Adapt
 | Recording (per-scene clips, logcat, timings) | [`scripts/demo/record-demo.sh`](../../scripts/demo/record-demo.sh), workflow [`demo-recording.yml`](../../.github/workflows/demo-recording.yml) job `record` |
 | Narration | [`scenes.json`](scenes.json) → `audio/*.mp3` (edge-tts, en-US-AndrewNeural) |
 | Slates | [`slates.py`](slates.py) → `slates/*.png` |
-| Film | [`compose.py`](compose.py), job `film` (ffmpeg) → `docs/demo-video.mp4` + `.srt` |
+| Film | [`compose.py`](compose.py), job `film` (ffmpeg) → `docs/demo-video.mp4` + `.srt`; [`demo-film.yml`](../../.github/workflows/demo-film.yml) re-composes from an earlier run's clips |
 
 Nothing in the phone window is mocked: every frame there is the emulator's screen. Scenes are played
 faster than real time where the app waits for the network or Maestro waits for the UI to settle; the
 factor is printed under the phone.
+
+This cut (2:42): [demo recording run 48121617827](https://github.com/Xx1132/dallopay-seeker-mobile/actions/runs/48121617827)
+(2026-12-08, about 17:46–17:53 UTC on the emulator clock, final v1.3.0 APK `fa938753…`): all eight scenes passed and the
+crash buffer is empty. The rug-pull pick was `CHRONOS` (`NPzguUUh…NNpump`, pool opened 17:47:15 UTC), which `/guard`
+scored 0 / 100; the app's own check tripped the Circuit Breaker on it.
 
 How two scenes are set up:
 

@@ -1,0 +1,116 @@
+1
+00:00:00,350 --> 00:00:02,918
+DalloPay Seeker version one point three.
+
+2
+00:00:02,918 --> 00:00:13,190
+Everything you are about to see was recorded on a real Android 14 emulator, running the v1.3.0 release APK, with the official Mobile Wallet Adapter test wallet.
+
+3
+00:00:15,390 --> 00:00:18,768
+Connect Wallet opens the wallet through Mobile Wallet Adapter.
+
+4
+00:00:18,768 --> 00:00:23,237
+The fake wallet asks to authorize DalloPay, and the account comes back to the app.
+
+5
+00:00:23,237 --> 00:00:28,686
+Devnet's RPC faucet is closed today, so instead of a raw error the app points you to the web faucet.
+
+6
+00:00:30,890 --> 00:00:38,017
+In Settings, Connect and Sign first checks that a Mobile Wallet Adapter wallet is installed, then asks it to sign a short message.
+
+7
+00:00:38,017 --> 00:00:39,387
+The signature comes back.
+
+8
+00:00:39,387 --> 00:00:46,130
+If there were no wallet, or the user cancelled, the app explains what happened and offers to try again, instead of failing.
+
+9
+00:00:48,330 --> 00:00:51,696
+Notifications are scheduled on the phone, with no push server.
+
+10
+00:00:51,696 --> 00:00:57,452
+The test alert lands in the shade, and tapping it opens the Pay-With-Anything checkout with BONK selected.
+
+11
+00:00:57,452 --> 00:01:02,610
+The Rug-Pull Circuit Breaker scores BONK on live CoinGecko onchain data, and it is safe to pay.
+
+12
+00:01:04,810 --> 00:01:10,192
+Now the customer tries to pay with a token launched minutes ago, straight from CoinGecko's new pools.
+
+13
+00:01:10,192 --> 00:01:14,614
+Its liquidity is tiny and this bill would move its price, so it scores under sixty.
+
+14
+00:01:14,614 --> 00:01:19,570
+The payment is blocked before the wallet ever opens, and the app offers a safe route in USDC.
+
+15
+00:01:21,770 --> 00:01:23,317
+Payments can go to a name.
+
+16
+00:01:23,317 --> 00:01:30,219
+Typing lorena dot s k r resolves it on Solana mainnet through AllDomains, and the address appears before you review.
+
+17
+00:01:30,219 --> 00:01:32,956
+The checkout resolves it again before signing.
+
+18
+00:01:32,956 --> 00:01:36,050
+QR codes and NFC tags can carry a name the same way.
+
+19
+00:01:38,250 --> 00:01:42,135
+The Scan and Pay tab holds the camera scanner and the NFC button.
+
+20
+00:01:42,135 --> 00:01:48,472
+The emulator has no NFC radio, so we deliver the exact intent Android sends when a DalloPay tag is tapped.
+
+21
+00:01:48,472 --> 00:01:51,999
+It carries a payment request addressed to lorena dot s k r.
+
+22
+00:01:51,999 --> 00:01:57,498
+The app cold-starts straight into checkout, priced in won, and resolves the name on mainnet.
+
+23
+00:01:59,700 --> 00:02:08,068
+On the merchant side, a twelve thousand won charge becomes a QR code at the live CoinGecko rate, and the same request can be written to an NFC sticker.
+
+24
+00:02:08,068 --> 00:02:14,940
+Wait for payment watches the order's Solana Pay reference, and the phone chimes, buzzes and notifies when the customer pays.
+
+25
+00:02:17,140 --> 00:02:21,985
+When the phone goes offline, every screen shows a banner, with a warning haptic and tone.
+
+26
+00:02:21,985 --> 00:02:26,884
+Quotes pause and the pay button is disabled, so nothing is ever signed with a stale price.
+
+27
+00:02:29,080 --> 00:02:37,559
+The CoinGecko key never ships in the app: every call goes through our Cloudflare Worker, and the whole APK is string-scanned to prove it.
+
+28
+00:02:37,559 --> 00:02:38,549
+DalloPay Seeker.
+
+29
+00:02:38,549 --> 00:02:40,096
+Powered by CoinGecko API.
+

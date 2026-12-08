@@ -42,13 +42,13 @@ release:
     - purpose: banner
       uri: media/banner-1200x600.png # 1200 x 600
     - purpose: screenshot
-      uri: media/screenshot-1-home.png # 1170 x 2532 portrait, all four the same size, < 3 MB each
+      uri: media/screenshot-1-home.png # 1080 x 2400 portrait (v1.3.0 release APK, Android 14 emulator), all four the same size, < 3 MB each
     - purpose: screenshot
-      uri: media/screenshot-2-scan.png
+      uri: media/screenshot-2-blocked.png
     - purpose: screenshot
-      uri: media/screenshot-3-pay.png
+      uri: media/screenshot-3-pay-skr.png
     - purpose: screenshot
-      uri: media/screenshot-4-check.png
+      uri: media/screenshot-4-merchant.png
   files:
     - purpose: install
       # signed release APK built by GitHub Actions from tag v1.3.0 (arm64-v8a, armeabi-v7a, x86_64)
