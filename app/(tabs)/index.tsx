@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react'
+import * as Clipboard from 'expo-clipboard'
 import { Image, Linking, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { LinearGradient } from 'expo-linear-gradient'
@@ -42,6 +43,7 @@ export default function HomeScreen() {
   const vipPass = useVipPass(account?.address.toBase58())
   const vip = isVip(vipPass.data)
   const [lookup, setLookup] = useState('')
+  const [faucetHelp, setFaucetHelp] = useState(false)
   const sgtLookup = useQuery({
     queryKey: ['sgt-lookup', lookup],
     enabled: false,
@@ -145,9 +147,16 @@ export default function HomeScreen() {
                   loading={busy === 'airdrop'}
                   onPress={() =>
                     run('airdrop', async () => {
-                      const sig = await connection.requestAirdrop(account.address, LAMPORTS_PER_SOL)
-                      await connection.confirmTransaction(sig, 'confirmed')
-                      await balances.refetch()
+                      try {
+                        const sig = await connection.requestAirdrop(account.address, LAMPORTS_PER_SOL)
+                        await connection.confirmTransaction(sig, 'confirmed')
+                        await balances.refetch()
+                      } catch (e) {
+                        // Devnet's RPC faucet is closed or rate-limited (2026-12-08: HTTP 410 "faucet is closed on
+                        // this cluster"). Point to the web faucet instead of showing the raw JSON-RPC error.
+                        setFaucetHelp(true)
+                        throw Object.assign(new Error('The devnet RPC faucet did not send SOL (it is closed or rate-limited). Get free devnet SOL at faucet.solana.com: copy your address below, paste it there, then pull down to refresh.'), { name: 'AppError', cause: e })
+                      }
                     })
                   }
                 />
@@ -162,6 +171,12 @@ export default function HomeScreen() {
               <Sub style={{ color: '#B9B2E0', fontSize: 12 }}>Seeker Wallet, Phantom, Solflare or the MWA Fake Wallet — via Mobile Wallet Adapter.</Sub>
             </>
           )}
+          {account && faucetHelp ? (
+            <Row style={{ gap: 8 }}>
+              <Button title="Copy address" icon="copy" variant="dark" style={{ flex: 1 }} onPress={() => Clipboard.setStringAsync(account.address.toBase58())} />
+              <Button title="faucet.solana.com" icon="open-outline" variant="dark" style={{ flex: 1 }} onPress={() => Linking.openURL('https://faucet.solana.com/')} />
+            </Row>
+          ) : null}
           <Button testID="open-send" title="Send to name.skr / .sol" icon="at" variant="dark" onPress={() => router.push('/send')} />
         </LinearGradient>
         {err && describeWalletError(err).kind !== 'other' ? <WalletHelp error={err} onRetry={() => run('connect', connect)} /> : <ErrorNote error={err} />}
