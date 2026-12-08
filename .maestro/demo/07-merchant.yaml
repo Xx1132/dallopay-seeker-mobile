@@ -26,7 +26,19 @@ appId: app.dallopay.seeker
       - extendedWaitUntil:
           visible: "Scan & Pay"
           timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 2000
 - tapOn: "Merchant"
+- extendedWaitUntil:
+    visible: "Fiat-priced QR"
+    timeout: 8000
+    optional: true
+# a tap during the close-to-home transition can be lost: tap again
+- runFlow:
+    when:
+      notVisible: "Fiat-priced QR"
+    commands:
+      - tapOn: "Merchant"
 - extendedWaitUntil:
     visible: "Fiat-priced QR"
     timeout: 20000
