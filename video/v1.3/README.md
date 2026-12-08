@@ -10,7 +10,9 @@ profile) running the **v1.3.0 release APK** and the official Mobile Wallet Adapt
 | Scene flows | [`.maestro/demo/`](../../.maestro/demo) |
 | Recording (per-scene clips, logcat, timings) | [`scripts/demo/record-demo.sh`](../../scripts/demo/record-demo.sh), workflow [`demo-recording.yml`](../../.github/workflows/demo-recording.yml) job `record` |
 | Narration | [`scenes.json`](scenes.json) → `audio/*.mp3` (edge-tts, en-US-AndrewNeural) |
-| Slates | [`slates.py`](slates.py) → `slates/*.png` |
+| Look | dallopay.com: the site's field texture, block surface, DalloPay logo and Pretendard ([`brand/`](../../brand/README.md)) |
+| Slates | [`render-slates.mjs`](render-slates.mjs) (HTML rendered in headless Edge) → `slates/*.png`, `title-overlay.png`, `phone-mask.png` |
+| Title | the dallopay.com home hero, captured frame by frame from the live site ([`capture-site-hero.mjs`](capture-site-hero.mjs) → `site/dallopay-hero.mp4`) |
 | Film | [`compose.py`](compose.py), job `film` (ffmpeg) → `docs/demo-video.mp4` + `.srt`; [`demo-film.yml`](../../.github/workflows/demo-film.yml) re-composes from an earlier run's clips |
 
 Nothing in the phone window is mocked: every frame there is the emulator's screen. Scenes are played

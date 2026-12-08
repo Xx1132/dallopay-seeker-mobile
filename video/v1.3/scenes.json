@@ -7,7 +7,8 @@
    "Scan, check and tap-to-pay on Solana Mobile.",
    "Recorded on a real Android 14 emulator running the v1.3.0 release APK, driven by Maestro in GitHub Actions. Wallet: the official Mobile Wallet Adapter fakewallet."
   ],
-  "say": "DalloPay Seeker version one point three. Everything you are about to see was recorded on a real Android 14 emulator, running the v1.3.0 release APK, with the official Mobile Wallet Adapter test wallet."
+  "say": "This is DalloPay: crypto, closer. A non-custodial payment rail, and DalloPay Seeker brings it to Solana Mobile: scan, check and tap to pay. Everything you are about to see was recorded on a real Android 14 emulator, running the version one point three release APK, with the official Mobile Wallet Adapter test wallet.",
+  "background": "site/dallopay-hero.mp4"
  },
  {
   "id": "01-connect",

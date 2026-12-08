@@ -1,9 +1,11 @@
 """Builds the v1.3 demo film from the emulator recording (demo-recording workflow artifact).
 
-Each scene = its slate (slates/<id>.png) + the scene's screenrecord clip in the phone window + the
-narration (audio/<id>.mp3). A clip is played faster than real time when it is longer than its
-narration (waits for the network, Maestro's settle time); the factor is printed on screen. The clip's
-last frame then holds. Cards (title, outro) are the slate alone.
+Each scene = its slate (slates/<id>.png, drawn by render-slates.mjs in the dallopay.com theme) + the
+scene's screenrecord clip in the phone window (rounded by slates/phone-mask.png) + the narration
+(audio/<id>.mp3). A clip is played faster than real time when it is longer than its narration (waits for
+the network, Maestro's settle time); the factor is printed on screen. The clip's last frame then holds.
+The title plays the dallopay.com home hero (site/dallopay-hero.mp4, captured frame by frame from the live
+site) under slates/title-overlay.png; the outro is its slate alone. Scenes fade in and out.
 
 python3 video/v1.3/compose.py <clips dir> <out.mp4>      (needs a full ffmpeg/ffprobe with drawtext)
 """
@@ -11,7 +13,8 @@ import json, os, re, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 X, Y, PW, PH = 196, 36, 454, 1008
-FONT = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
+FONT = os.path.join(os.path.dirname(os.path.dirname(HERE)), 'brand', 'Pretendard-SemiBold.otf')
+FADE = 0.35
 HOLD = 1.8   # seconds the last frame stays
 TAIL = 2.2   # seconds after the narration ends
 
@@ -45,23 +48,36 @@ def main(clips, out):
         seg = os.path.join(work, s['id'] + '.mp4')
         enc = ['-r', '30', '-c:v', 'libx264', '-preset', 'medium', '-crf', '19', '-pix_fmt', 'yuv420p',
                '-c:a', 'aac', '-b:a', '160k', '-ar', '48000', '-ac', '2', '-t', str(dur), '-movflags', '+faststart', seg]
-        aud = f'[{2 if "clip" in s else 1}:a]adelay=350|350,apad,atrim=0:{dur}[a]'
-        if 'clip' in s:
+        fades = f',fade=t=in:st=0:d={FADE},fade=t=out:st={dur - FADE:.2f}:d={FADE}'
+        if 'background' in s:
+            bg = os.path.join(HERE, s['background'])
+            vf = (f'[1:v]format=rgba,fade=t=in:st=1.2:d=0.8:alpha=1[ov];'
+                  f'[0:v]fps=30,scale=1920:1080[bg];[bg][ov]overlay=0:0{fades},format=yuv420p[v];'
+                  f'[2:a]adelay=350|350,apad,atrim=0:{dur},afade=t=out:st={dur - FADE:.2f}:d={FADE}[a]')
+            run(['ffmpeg', '-y', '-loglevel', 'error', '-stream_loop', '-1', '-i', bg, '-loop', '1', '-i',
+                 os.path.join(HERE, 'slates', 'title-overlay.png'), '-i', audio,
+                 '-filter_complex', vf, '-map', '[v]', '-map', '[a]'] + enc)
+            report.append(f"{s['id']}: dallopay.com hero + title {dur:.1f}s")
+        elif 'clip' in s:
+            aud = f'[2:a]adelay=350|350,apad,atrim=0:{dur},afade=t=out:st={dur - FADE:.2f}:d={FADE}[a]'
             clip = os.path.join(clips, s['clip'] + '.mp4')
             length = probe(clip)
             speed = max(1.0, length / max(1.0, dur - HOLD))
             badge = ''
             if speed > 1.15:
-                badge = (f",drawtext=fontfile={FONT}:text='real emulator recording  x{speed:.1f} speed':"
-                         f"x={X}:y={Y + PH + 20}:fontsize=20:fontcolor=0x8890B0")
-            vf = (f'[1:v]setpts=PTS/{speed:.4f},fps=30,scale={PW}:{PH},tpad=stop_mode=clone:stop_duration=60[ph];'
-                  f'[0:v][ph]overlay={X}:{Y}:shortest=0{badge},format=yuv420p[v];{aud}')
+                badge = (f",drawtext=fontfile='{FONT}':text='PLAYED AT x{speed:.1f}  ·  REAL EMULATOR FOOTAGE':"
+                         f"x=760:y=968:fontsize=19:fontcolor=0x85B0FF")
+            vf = (f'[1:v]setpts=PTS/{speed:.4f},fps=30,scale={PW}:{PH},tpad=stop_mode=clone:stop_duration=60,format=rgba[ph];'
+                  f'[3:v]format=gray,scale={PW}:{PH}[m];[ph][m]alphamerge[phm];'
+                  f'[0:v][phm]overlay={X}:{Y}:shortest=0{badge}{fades},format=yuv420p[v];{aud}')
             run(['ffmpeg', '-y', '-loglevel', 'error', '-loop', '1', '-i', slate, '-i', clip, '-i', audio,
+                 '-loop', '1', '-i', os.path.join(HERE, 'slates', 'phone-mask.png'),
                  '-filter_complex', vf, '-map', '[v]', '-map', '[a]'] + enc)
             report.append(f"{s['id']}: clip {length:.1f}s at x{speed:.2f} -> {dur:.1f}s")
         else:
+            aud = f'[1:a]adelay=350|350,apad,atrim=0:{dur},afade=t=out:st={dur - FADE:.2f}:d={FADE}[a]'
             run(['ffmpeg', '-y', '-loglevel', 'error', '-loop', '1', '-i', slate, '-i', audio,
-                 '-filter_complex', f'[0:v]format=yuv420p[v];{aud}', '-map', '[v]', '-map', '[a]'] + enc)
+                 '-filter_complex', f'[0:v]format=yuv420p{fades}[v];{aud}', '-map', '[v]', '-map', '[a]'] + enc)
             report.append(f"{s['id']}: card {dur:.1f}s")
         # subtitles: the narration split into sentences, timed by length
         sentences = [x for x in re.split(r'(?<=[.!?])\s+', s['say']) if x]
