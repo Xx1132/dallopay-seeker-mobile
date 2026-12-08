@@ -39,7 +39,7 @@ appId: app.dallopay.seeker
 - extendedWaitUntil:
     visible: "AllDomains.*"
     timeout: 45000
-- takeScreenshot: ${OUT}/12-send-skr-resolved
+- takeScreenshot: 12-send-skr-resolved
 - tapOn: "Review.*"
 - extendedWaitUntil:
     visible: "lorena.skr"
@@ -47,4 +47,4 @@ appId: app.dallopay.seeker
 - extendedWaitUntil:
     visible: "AllDomains.*"
     timeout: 45000
-- takeScreenshot: ${OUT}/13-pay-skr
+- takeScreenshot: 13-pay-skr

@@ -9,12 +9,12 @@ appId: app.dallopay.seeker
     element: "Connect & Sign"
     direction: DOWN
     timeout: 20000
-- takeScreenshot: ${OUT}/05-wallet-check
+- takeScreenshot: 05-wallet-check
 - tapOn: "Connect & Sign"
 - extendedWaitUntil:
     visible: "(?i)authorize|(?i)sign in"
     timeout: 45000
-- takeScreenshot: ${OUT}/06-mwa-sign
+- takeScreenshot: 06-mwa-sign
 - tapOn: "(?i)authorize|(?i)sign in"
 - runFlow:
     when:
@@ -24,4 +24,4 @@ appId: app.dallopay.seeker
 - extendedWaitUntil:
     visible: "Signed ✓.*"
     timeout: 45000
-- takeScreenshot: ${OUT}/07-signed
+- takeScreenshot: 07-signed

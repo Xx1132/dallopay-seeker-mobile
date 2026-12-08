@@ -17,8 +17,8 @@ appId: app.dallopay.seeker
     element: 'Wait for payment \(POS\)'
     direction: DOWN
     timeout: 20000
-- takeScreenshot: ${OUT}/16-merchant-qr
+- takeScreenshot: 16-merchant-qr
 - tapOn: 'Wait for payment \(POS\)'
 - waitForAnimationToEnd:
     timeout: 4000
-- takeScreenshot: ${OUT}/17-pos-waiting
+- takeScreenshot: 17-pos-waiting

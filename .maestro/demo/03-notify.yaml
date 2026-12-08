@@ -14,4 +14,4 @@ appId: app.dallopay.seeker
 - extendedWaitUntil:
     visible: 'Sent\..*'
     timeout: 20000
-- takeScreenshot: ${OUT}/08-notification-sent
+- takeScreenshot: 08-notification-sent

@@ -4,7 +4,7 @@ appId: app.dallopay.seeker
 - extendedWaitUntil:
     visible: "DalloPay test alert.*"
     timeout: 20000
-- takeScreenshot: ${OUT}/09-shade
+- takeScreenshot: 09-shade
 - tapOn: "DalloPay test alert.*"
 - extendedWaitUntil:
     visible: "SAFE TO PAY|PAYMENT BLOCKED"
@@ -14,4 +14,4 @@ appId: app.dallopay.seeker
     direction: DOWN
     timeout: 10000
     optional: true
-- takeScreenshot: ${OUT}/10-pay-with-anything-bonk
+- takeScreenshot: 10-pay-with-anything-bonk

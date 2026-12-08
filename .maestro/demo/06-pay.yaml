@@ -9,7 +9,7 @@ appId: app.dallopay.seeker
 - extendedWaitUntil:
     visible: "(?i)authorize|(?i)send transaction to cluster"
     timeout: 25000
-- takeScreenshot: ${OUT}/14-mwa-sign-and-send
+- takeScreenshot: 14-mwa-sign-and-send
 - tapOn: "(?i)authorize|(?i)send transaction to cluster"
 - runFlow:
     when:
@@ -19,4 +19,4 @@ appId: app.dallopay.seeker
 - extendedWaitUntil:
     visible: "Paid .*"
     timeout: 90000
-- takeScreenshot: ${OUT}/15-paid
+- takeScreenshot: 15-paid

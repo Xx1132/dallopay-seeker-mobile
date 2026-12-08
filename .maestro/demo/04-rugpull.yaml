@@ -15,7 +15,7 @@ appId: app.dallopay.seeker
     timeout: 60000
 - waitForAnimationToEnd:
     timeout: 3000
-- takeScreenshot: ${OUT}/11-rugpull-blocked
+- takeScreenshot: 11-rugpull-blocked
 - runFlow:
     when:
       visible: "Cancel"
