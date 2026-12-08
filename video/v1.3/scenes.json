@@ -49,13 +49,13 @@
   "id": "04-rugpull",
   "clip": "04-rugpull",
   "label": "REAL EMULATOR · LIVE COINGECKO",
-  "title": "Newest launch: blocked, fail-closed",
+  "title": "A token launched minutes ago: blocked",
   "caption": [
-   "The fire chip is the newest Solana pool from CoinGecko new_pools.",
-   "Thin liquidity, slippage and a crash push its score to 0 / 100.",
+   "The customer tries to pay with a token from CoinGecko new_pools, minutes old.",
+   "Thin liquidity and the slippage this bill would cause push it under 60 / 100.",
    "Pay locks before the wallet opens; the safe route is USDC or SOL."
   ],
-  "say": "The fire chip is the newest Solana launch, from CoinGecko's new pools. Its liquidity is tiny, this bill would cause heavy slippage, and it has crashed. It scores zero, the payment is blocked before the wallet ever opens, and the app offers a safe route in USDC."
+  "say": "Now the customer tries to pay with a token launched minutes ago, straight from CoinGecko's new pools. Its liquidity is tiny and this bill would move its price, so it scores under sixty. The payment is blocked before the wallet ever opens, and the app offers a safe route in USDC."
  },
  {
   "id": "05-skr",

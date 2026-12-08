@@ -1,23 +1,37 @@
-# Scene 4: the newest Solana launch (CoinGecko new_pools) is blocked fail-closed
+# Scene 4: a token launched minutes ago (CoinGecko new_pools) is blocked fail-closed.
+# record-demo.sh opens checkout with paywith=<a new_pools token /guard blocks right now>;
+# if it found none, the flow taps the fire chip (the newest launch) instead.
 appId: app.dallopay.seeker
 ---
-- scrollUntilVisible:
-    element: "Pay with anything.*"
-    direction: UP
-    timeout: 15000
+- extendedWaitUntil:
+    visible: "CIRCUIT BREAKER TRIPPED|PAYMENT BLOCKED"
+    timeout: 45000
     optional: true
-- extendedWaitUntil:
-    visible: "🔥.*"
-    timeout: 30000
-- tapOn: "🔥.*"
-- extendedWaitUntil:
-    visible: "CIRCUIT BREAKER TRIPPED|PAYMENT BLOCKED|SAFE TO PAY"
-    timeout: 60000
+- runFlow:
+    when:
+      notVisible: "CIRCUIT BREAKER TRIPPED|PAYMENT BLOCKED"
+    commands:
+      - scrollUntilVisible:
+          element: "Pay with anything.*"
+          direction: UP
+          timeout: 15000
+          optional: true
+      - extendedWaitUntil:
+          visible: "🔥.*"
+          timeout: 30000
+      - tapOn: "🔥.*"
+      - extendedWaitUntil:
+          visible: "CIRCUIT BREAKER TRIPPED|PAYMENT BLOCKED|SAFE TO PAY"
+          timeout: 60000
 - waitForAnimationToEnd:
     timeout: 3000
 - takeScreenshot: 11-rugpull-blocked
+- waitForAnimationToEnd:
+    timeout: 2500
 - runFlow:
     when:
       visible: "Cancel"
     commands:
       - tapOn: "Cancel"
+- waitForAnimationToEnd:
+    timeout: 2500

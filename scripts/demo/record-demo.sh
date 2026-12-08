@@ -40,6 +40,37 @@ nfc_tap() { # the intent Android delivers when a tag with this NDEF URI record i
   sleep 2
 }
 
+PROXY=https://dallopay-seeker-proxy.nanna5934.workers.dev
+rug_link() { # opens checkout paying with a token launched minutes ago that the guard blocks right now
+  # The newest pool alone is not always blocked (2026-12-08: one scored 70 and passed), so the
+  # recorder walks CoinGecko new_pools through the same /guard the app calls and takes the
+  # first token it blocks. The pick and its score go into scenes.tsv.
+  local pick
+  pick=$(python3 - "$PROXY" <<'PY'
+import json, sys, urllib.request
+proxy = sys.argv[1]
+def get(url):
+    return json.load(urllib.request.urlopen(urllib.request.Request(url, headers={'accept': 'application/json', 'user-agent': 'dallopay-demo-recorder/1.0'}), timeout=20))
+seen = set()
+for p in get(proxy + '/cg/onchain/networks/solana/new_pools').get('data', []):
+    mint = p['relationships']['base_token']['data']['id'].replace('solana_', '')
+    if mint in seen or mint.startswith('So111111'):
+        continue
+    seen.add(mint)
+    d = get(f'{proxy}/guard?mint={mint}&amount_usd=8.5')
+    if d.get('verdict') == 'BLOCK':
+        print(mint, d.get('score'), (d.get('token') or {}).get('symbol', '?'), p['attributes'].get('pool_created_at'))
+        break
+    if len(seen) >= 12:
+        break
+PY
+)
+  note "rug pick: ${pick:-none}"
+  [ -n "$pick" ] || return 0
+  adb shell "am start -W -a android.intent.action.VIEW -d 'dallopay://pay?to=7xWpyaeUtWPA3SddcUeqkNZnRsSsfYQAuQDPCWidoPhb&amount=12000&currency=krw&label=Seoul%20Coffee&memo=DLP-RUG&paywith=${pick%% *}' app.dallopay.seeker" >/dev/null
+  sleep 2
+}
+
 scene() { # scene <name> <flow...>; records one clip while the flows run
   local name="$1"; shift
   adb shell rm -f /sdcard/clip.mp4
@@ -63,7 +94,7 @@ scene() { # scene <name> <flow...>; records one clip while the flows run
 scene 01-connect 01-connect.yaml
 scene 02-sign 02-sign.yaml
 scene 03-notification 03-notify.yaml "!adb shell cmd statusbar expand-notifications; sleep 3" 03b-open-notification.yaml
-scene 04-rugpull 04-rugpull.yaml
+scene 04-rugpull "!rug_link" 04-rugpull.yaml
 scene 05-skr 05-skr.yaml
 # NFC: the emulator has no radio, so adb sends the intent Android sends when a DalloPay tag is tapped
 scene 06-nfc 06a-scan.yaml "!nfc_tap" 06b-nfc.yaml

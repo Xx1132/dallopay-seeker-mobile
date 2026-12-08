@@ -15,6 +15,20 @@ profile) running the **v1.3.0 release APK** and the official Mobile Wallet Adapt
 
 Nothing in the phone window is mocked: every frame there is the emulator's screen. Scenes are played
 faster than real time where the app waits for the network or Maestro waits for the UI to settle; the
-factor is printed under the phone. Not shown live: a signed devnet payment (Devnet's RPC faucet is closed,
-so the emulator wallet had no SOL), a camera QR scan and an NFC tap (the emulator has no camera target
-or NFC radio; the same `dallopay://` payloads are covered by the Send and Merchant scenes).
+factor is printed under the phone.
+
+How two scenes are set up:
+
+- **Rug-pull block.** The verdict is live, so the newest launch alone does not always fail (on the
+  2026-12-08 run it scored 70 and passed). Before the scene, the recorder walks CoinGecko `new_pools`
+  through the same `/guard` endpoint the app calls and opens checkout with the first token it blocks
+  (`paywith=<mint>`). The pick, its score and its pool time are in the run's `scenes.tsv`. The app then
+  asks `/guard` again on its own and shows its own verdict.
+- **NFC.** The emulator has no NFC radio, so `adb` sends the `NDEF_DISCOVERED` intent Android sends when a
+  tag carrying `dallopay://pay?to=lorena.skr…` is tapped, after a force-stop, so the app cold-starts from
+  it. That run found a crash: once a wallet had connected, every cold start failed (the wallet library
+  restored `account.address` as a string). Fixed before this cut; regression test
+  `tests/wallet-revive.test.mts`.
+
+Not shown live: a signed devnet payment (Devnet's RPC faucet is closed, so the emulator wallet had no
+SOL), a camera QR scan (no camera target on the emulator) and a physical NFC tap.
