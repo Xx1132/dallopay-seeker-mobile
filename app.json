@@ -85,7 +85,14 @@
           "nfcPermission": "DalloPay uses NFC for tap-to-pay merchant tags."
         }
       ],
-      "expo-build-properties",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "extraProguardRules": "# WorkManager (expo-background-task) creates its Room database by reflection: keep the generated\n# *_Impl constructors, or R8 strips them and the app crashes at start-up (v1.3.0 first build).\n-keep class * extends androidx.room.RoomDatabase { <init>(); }\n-keep class androidx.work.impl.** { *; }\n-keep class androidx.work.** { <init>(...); }\n-keep class expo.modules.backgroundtask.** { *; }\n-keep class expo.modules.taskManager.** { *; }\n-keep class expo.modules.notifications.** { *; }\n"
+          }
+        }
+      ],
       "./plugins/with-nfc-tap-to-pay",
       [
         "expo-audio",
