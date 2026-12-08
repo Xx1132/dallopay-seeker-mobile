@@ -9,12 +9,12 @@ const { clip, voice } = load(PUB);
 const m = clip('main');
 const info = JSON.parse(fs.readFileSync(path.join(clipsDir(PUB), 'info.json'), 'utf8'));
 const scenes = [], captions = [], sfx = [];
-const cap = (start, end, eyebrow, title, tone) => captions.push({ start, end, eyebrow, title, tone });
+const cap = (start, end, eyebrow, title, tone, icon) => captions.push({ start, end, eyebrow, title, tone, icon });
 const scene = (s) => { scenes.push(s); sfx.push({ file: 'audio/whoosh.wav', start: Math.max(0, s.start - 0.2), volume: 0.26 }); return s; };
 const box = (k) => boxOf(m, k);
 
 // 0 · Title (0–3.5 s)
-scene({ kind: 'card', start: 0, end: 3.5, eyebrow: 'Solana Seeker · Solana Pay', title: 'Scan. Check. Pay.', subtitle: 'A fiat-priced checkout that refuses unsafe tokens before the wallet opens' });
+scene({ kind: 'card', start: 0, end: 3.5, eyebrow: 'Solana Seeker · Solana Pay', title: 'Scan. Check. Pay.', subtitle: 'Unsafe tokens stop before the wallet opens.' });
 
 // 1 · Home: connect a wallet, live CoinGecko rates (3.5–13.6 s)
 {
@@ -24,7 +24,7 @@ scene({ kind: 'card', start: 0, end: 3.5, eyebrow: 'Solana Seeker · Solana Pay'
     highlights: [{ t0: o('hero') - 0.3, t1: o('connect') + 0.6, box: box('hero'), label: 'Mobile Wallet Adapter' },
       { t0: o('rates') + 0.6, t1: E - S - 0.3, box: [17, 112, 356, 300], label: 'Live rates · CoinGecko', tone: 'ok' }] });
   sfx.push({ file: 'audio/tick.wav', start: S + o('connect'), volume: 0.55 });
-  cap(S + 0.2, E, 'DalloPay × Solana Seeker', 'Scan a QR or tap NFC, priced in won or dollars');
+  cap(S + 0.2, E, 'Solana Seeker', 'Scan or tap to pay', undefined, { m: 'sol.svg' });
 }
 // 2 · Merchant: ₩12,000 → Solana Pay QR + NFC tag (13.6–27.2 s)
 {
@@ -38,7 +38,7 @@ scene({ kind: 'card', start: 0, end: 3.5, eyebrow: 'Solana Seeker · Solana Pay'
       { t0: o('nfcButton') + 0.4, t1: o('payHere') - 0.4, box: box('nfcButton'), label: 'NFC tap-to-pay tag' },
       { t0: o('payHere') - 0.3, t1: E - S - 0.1, box: box('payHere') }] });
   sfx.push({ file: 'audio/tick.wav', start: S + o('merchantTab'), volume: 0.5 }, { file: 'audio/tick.wav', start: S + o('payHere'), volume: 0.55 });
-  cap(S + 0.2, E, 'Merchant', '₩12,000 → a QR the customer scans, or an NFC tag');
+  cap(S + 0.2, E, 'Merchant', '₩12,000 → QR or NFC', undefined, { g: 'storefront', c: 'magenta' });
 }
 // 3 · Pay with anything: BONK → Circuit Breaker 100/100 → Jupiter exact USDC, mainnet dry-run (27.2–45 s)
 {
@@ -49,12 +49,12 @@ scene({ kind: 'card', start: 0, end: 3.5, eyebrow: 'Solana Seeker · Solana Pay'
   scene({ kind: 'clip', start: S, end: E, clip: 'main', map, camera: [full(m, 0), full(m, o('anything') - 0.3), frame(m, o('anything') + 0.3, [17, 30, 356, 380], { max: 1.2 }),
     frame(m, 11.4, [17, 30, 356, 380], { max: 1.2 }), full(m, 12.6), frame(m, 13.9, jup, { max: 1.35 }), frame(m, E - S, jup, { max: 1.35 })],
     highlights: [{ t0: o('bonk') - 0.5, t1: o('bonk') + 0.8, box: box('bonk'), label: 'Pay with BONK' },
-      { t0: o('verdictBonk') + 0.2, t1: 11.2, box: verdict, label: 'Rug-Pull Circuit Breaker · 100/100', tone: 'ok' },
-      { t0: 14.2, t1: E - S - 0.1, box: jup, label: 'Jupiter ExactOut · mainnet dry-run', tone: 'ok' }] });
+      { t0: o('verdictBonk') + 0.2, t1: 11.2, box: verdict, label: 'Safe to pay', tone: 'ok' },
+      { t0: 14.2, t1: E - S - 0.1, box: jup, label: 'Exact-out · mainnet dry-run', tone: 'ok' }] });
   sfx.push({ file: 'audio/tick.wav', start: S + o('bonk'), volume: 0.55 }, { file: 'audio/approve.wav', start: S + o('verdictBonk'), volume: 0.45 }, { file: 'audio/approve.wav', start: S + 13.9, volume: 0.35 });
-  cap(S + 0.2, S + o('bonk') + 0.2, 'Customer', 'Pay with any token, guarded');
-  cap(S + o('bonk') + 0.2, S + 11.6, 'Rug-Pull Circuit Breaker', 'Live liquidity · 24 h move · slippage · top holders', 'ok');
-  cap(S + 11.6, E, 'Jupiter ExactOut', 'The merchant gets exactly 9.09 USDC', 'ok');
+  cap(S + 0.2, S + o('bonk') + 0.2, 'Customer', 'Pay with any token', undefined, { g: 'wallet', c: 'indigo' });
+  cap(S + o('bonk') + 0.2, S + 11.6, 'Circuit Breaker', 'BONK · 100 / 100', 'ok', { g: 'shield', c: 'cyan' });
+  cap(S + 11.6, E, 'Jupiter ExactOut', 'Exactly 9.09 USDC', 'ok', { m: 'usdc.svg' });
 }
 // 4 · Newest launch → fail-closed BLOCK → safe USDC route (45–64 s)
 {
@@ -67,12 +67,12 @@ scene({ kind: 'card', start: 0, end: 3.5, eyebrow: 'Solana Seeker · Solana Pay'
     frame(m, o('usdcTap') + 0.1, [21, 470, 348, 260], { max: 1.4 }), frame(m, o('usdc') - 0.4, [17, 0, 356, 735], { max: 1.15, min: 1.15, margin: 1 }), frame(m, E - S, [17, 0, 356, 735], { max: 1.15, min: 1.15, margin: 1 })],
     highlights: [{ t0: o('newest') - 0.5, t1: o('newest') + 0.8, box: box('newest'), label: 'Newest launch', tone: 'bad' },
       { t0: o('blocked') + 1.0, t1: o('route') - 0.3, box: sheet, label: 'Score 20/100 · fail-closed', tone: 'bad' },
-      { t0: o('route') + 0.5, t1: o('usdcTap') + 0.3, box: box('usdcRoute'), label: 'Safe route: the same ₩12,000 in USDC', tone: 'ok' },
+      { t0: o('route') + 0.5, t1: o('usdcTap') + 0.3, box: box('usdcRoute'), label: 'Same ₩12,000 in USDC', tone: 'ok' },
       { t0: o('usdc') - 0.1, t1: E - S - 0.2, box: usdc, label: '9.09 USDC', tone: 'ok' }] });
   sfx.push({ file: 'audio/tick.wav', start: S + o('newest'), volume: 0.55 }, { file: 'audio/block.wav', start: S + o('blocked'), volume: 0.5 }, { file: 'audio/tick.wav', start: S + o('usdcTap'), volume: 0.55 });
-  cap(S + 0.2, S + o('blocked'), 'Pay with anything', 'Tap the newest token on the list', 'bad');
-  cap(S + o('blocked'), S + o('route') + 0.2, 'Circuit breaker tripped', 'Thin liquidity · +180% in 24 h → blocked before the wallet opens', 'bad');
-  cap(S + o('route') + 0.2, E, 'Safe route', 'Same ₩12,000, as 9.09 USDC', 'ok');
+  cap(S + 0.2, S + o('blocked'), 'Newest launch', 'Try to pay', 'bad', { g: 'flag', c: 'magenta' });
+  cap(S + o('blocked'), S + o('route') + 0.2, 'Score 20 / 100', 'Blocked', 'bad', { g: 'lock', c: 'magenta' });
+  cap(S + o('route') + 0.2, E, 'Safe route', 'Pay in USDC instead', 'ok', { m: 'usdc.svg' });
 }
 // 5 · Settlement proof: the route simulated on Solana mainnet before signing (64–79 s)
 {
@@ -99,8 +99,8 @@ scene({ kind: 'card', start: 0, end: 3.5, eyebrow: 'Solana Seeker · Solana Pay'
   sfx.push({ file: 'audio/whoosh.wav', start: S - 0.2, volume: 0.26 }, { file: 'audio/approve.wav', start: S + 9.6, volume: 0.5 });
 }
 // 6 · Outro (79–90 s)
-scene({ kind: 'card', start: 79.0, end: 90.0, eyebrow: 'Solana Seeker · Solana Pay', title: 'Scan, check, pay, safely.', subtitle: 'Fiat-priced QR + NFC · Rug-Pull Circuit Breaker · Jupiter ExactOut → exact USDC · SGT holders pay 0% fee',
-  points: ['QR + NFC', 'Circuit Breaker', 'Fail-closed', 'Jupiter ExactOut', 'BiometricPrompt + MWA', 'SGT 0% fee'], footer: 'github.com/Xx1132/dallopay-seeker-mobile' });
+scene({ kind: 'card', start: 79.0, end: 90.0, eyebrow: 'Solana Seeker · Solana Pay', title: 'Scan, check, pay, safely.', 
+  points: [{ t: 'QR + NFC', g: 'storefront' }, { t: 'Circuit Breaker', g: 'shield' }, { t: 'Fail-closed', g: 'lock', c: 'magenta' }, { t: 'Exact USDC', m: 'usdc.svg' }, { t: 'Biometric + MWA', g: 'key' }, { t: 'SGT 0% fee', g: 'ticket' }], footer: 'github.com/Xx1132/dallopay-seeker-mobile' });
 
 const cues = [['n1', 0.4], ['n2', 14.0], ['n3', 27.6], ['n4', 45.6], ['n5', 64.4]];
 const subs = cues.flatMap(([id, t]) => subtitles(voice(id), t));

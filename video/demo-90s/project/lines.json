@@ -1,7 +1,7 @@
 [
- {"id": "n1", "text": "This is DalloPay on Solana Seeker: scan a merchant QR or tap an NFC tag, check the token, and pay. Connect a wallet, and live CoinGecko rates price everything in won and dollars."},
- {"id": "n2", "text": "A merchant charges twelve thousand won. The app turns it into a fiat-priced Solana Pay QR, and can write the same request to an NFC tag. Now the customer opens it."},
- {"id": "n3", "text": "The customer can pay with any token. Picking BONK runs the Rug-Pull Circuit Breaker on live liquidity, volatility and holder data: one hundred out of a hundred, safe to pay. Jupiter quotes an exact-out route, so the merchant gets exactly nine point oh nine USDC."},
- {"id": "n4", "text": "Now the newest launch on the list. It scores twenty: thin liquidity and a one hundred eighty percent pump. DalloPay fails closed, stops the payment before the wallet even opens, and offers a safe route: the same twelve thousand won in USDC."},
- {"id": "n5", "text": "Before anything is signed, the route is simulated on Solana mainnet: the merchant receives the exact USDC, tagged with a Solana Pay reference. Seeker Genesis Token holders pay zero fees with priority settlement. DalloPay: scan, check, pay, safely."}
+ {"id": "n1", "text": "DalloPay on Solana Seeker. Scan a QR or tap NFC, check the token, and pay, priced live in won and dollars."},
+ {"id": "n2", "text": "The merchant charges twelve thousand won. It becomes a Solana Pay QR, or an NFC tag."},
+ {"id": "n3", "text": "The customer can pay with any token. BONK passes the Rug-Pull Circuit Breaker, one hundred out of a hundred. Jupiter routes it so the merchant gets exactly nine point oh nine USDC."},
+ {"id": "n4", "text": "The newest launch scores twenty: thin liquidity and a one hundred eighty percent pump. DalloPay blocks it before the wallet opens, and offers the same amount in USDC."},
+ {"id": "n5", "text": "The route is simulated on Solana mainnet before signing: exact USDC to the merchant. Seeker Genesis holders pay zero fees. DalloPay: scan, check, pay, safely."}
 ]

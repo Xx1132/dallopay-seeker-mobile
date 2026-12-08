@@ -1,127 +1,83 @@
 1
-00:00:00,500 --> 00:00:02,748
-This is DalloPay on Solana Seeker:
+00:00:00,500 --> 00:00:02,373
+DalloPay on Solana Seeker.
 
 2
-00:00:02,748 --> 00:00:05,488
-scan a merchant QR or tap an NFC tag,
+00:00:02,373 --> 00:00:04,573
+Scan a QR or tap NFC,
 
 3
-00:00:05,488 --> 00:00:07,313
-check the token, and pay.
+00:00:04,573 --> 00:00:06,255
+check the token, and pay,
 
 4
-00:00:07,313 --> 00:00:10,582
-Connect a wallet, and live CoinGecko rates price everything
+00:00:06,255 --> 00:00:07,988
+priced live in won and dollars.
 
 5
-00:00:10,582 --> 00:00:11,906
-in won and dollars.
+00:00:14,100 --> 00:00:16,286
+The merchant charges twelve thousand won.
 
 6
-00:00:14,100 --> 00:00:16,250
-A merchant charges twelve thousand won.
+00:00:16,286 --> 00:00:18,161
+It becomes a Solana Pay QR,
 
 7
-00:00:16,250 --> 00:00:18,689
-The app turns it into a fiat-priced Solana Pay
+00:00:18,161 --> 00:00:19,532
+or an NFC tag.
 
 8
-00:00:18,689 --> 00:00:21,430
-QR, and can write the same request to an NFC
-
-9
-00:00:21,430 --> 00:00:22,115
-tag.
-
-10
-00:00:22,115 --> 00:00:23,739
-Now the customer opens it.
-
-11
 00:00:27,700 --> 00:00:29,898
 The customer can pay with any token.
 
+9
+00:00:29,898 --> 00:00:32,326
+BONK passes the Rug-Pull Circuit Breaker,
+
+10
+00:00:32,326 --> 00:00:33,792
+one hundred out of a hundred.
+
+11
+00:00:33,792 --> 00:00:36,316
+Jupiter routes it so the merchant gets exactly nine
+
 12
-00:00:29,898 --> 00:00:32,554
-Picking BONK runs the Rug-Pull Circuit Breaker on live
+00:00:36,316 --> 00:00:38,024
+point oh nine USDC.
 
 13
-00:00:32,554 --> 00:00:35,175
-liquidity, volatility and holder data:
+00:00:45,700 --> 00:00:47,637
+The newest launch scores twenty:
 
 14
-00:00:35,222 --> 00:00:36,666
-one hundred out of a hundred,
+00:00:47,647 --> 00:00:50,518
+thin liquidity and a one hundred eighty percent pump.
 
 15
-00:00:36,688 --> 00:00:37,662
-safe to pay.
+00:00:50,518 --> 00:00:52,994
+DalloPay blocks it before the wallet opens,
 
 16
-00:00:37,662 --> 00:00:39,657
-Jupiter quotes an exact-out route,
+00:00:52,994 --> 00:00:55,303
+and offers the same amount in USDC.
 
 17
-00:00:39,657 --> 00:00:41,989
-so the merchant gets exactly nine point oh nine
+00:01:04,500 --> 00:01:07,685
+The route is simulated on Solana mainnet before signing:
 
 18
-00:00:41,989 --> 00:00:42,940
-USDC.
+00:01:07,685 --> 00:01:09,594
+exact USDC to the merchant.
 
 19
-00:00:45,700 --> 00:00:47,645
-Now the newest launch on the list.
+00:01:09,594 --> 00:01:12,335
+Seeker Genesis holders pay zero fees.
 
 20
-00:00:47,645 --> 00:00:50,494
-It scores twenty: thin liquidity and a one hundred
-
-21
-00:00:50,494 --> 00:00:51,768
-eighty percent pump.
-
-22
-00:00:51,768 --> 00:00:55,145
-DalloPay fails closed, stops the payment before the wallet
-
-23
-00:00:55,145 --> 00:00:57,501
-even opens, and offers a safe route:
-
-24
-00:00:57,501 --> 00:00:59,822
-the same twelve thousand won in USDC.
-
-25
-00:01:04,500 --> 00:01:06,002
-Before anything is signed,
-
-26
-00:01:06,002 --> 00:01:08,250
-the route is simulated on Solana mainnet:
-
-27
-00:01:08,250 --> 00:01:10,678
-the merchant receives the exact USDC,
-
-28
-00:01:10,678 --> 00:01:12,839
-tagged with a Solana Pay reference.
-
-29
-00:01:12,839 --> 00:01:16,145
-Seeker Genesis Token holders pay zero fees with priority
-
-30
-00:01:16,145 --> 00:01:16,950
-settlement.
-
-31
-00:01:16,950 --> 00:01:19,751
+00:01:12,335 --> 00:01:15,135
 DalloPay: scan, check, pay,
 
-32
-00:01:19,751 --> 00:01:20,533
+21
+00:01:15,135 --> 00:01:15,918
 safely.
