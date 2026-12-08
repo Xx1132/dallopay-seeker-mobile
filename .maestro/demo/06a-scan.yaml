@@ -1,0 +1,19 @@
+# Scene 6a: the Scan & Pay tab (camera QR scanner + NFC tap button)
+appId: app.dallopay.seeker
+---
+- repeat:
+    while:
+      notVisible: "Scan & Pay"
+    times: 4
+    commands:
+      - back
+      - waitForAnimationToEnd:
+          timeout: 1500
+- tapOn: "Scan & Pay"
+- extendedWaitUntil:
+    visible: "Camera · NFC"
+    timeout: 15000
+- extendedWaitUntil:
+    visible: "__never__"
+    timeout: 3000
+    optional: true

@@ -34,6 +34,12 @@ if [ "${QUICK:-0}" = "1" ]; then
   exit 0
 fi
 
+nfc_tap() { # the intent Android delivers when a tag with this NDEF URI record is tapped
+  adb shell am force-stop app.dallopay.seeker; sleep 1
+  adb shell "am start -W -a android.nfc.action.NDEF_DISCOVERED -d 'dallopay://pay?to=lorena.skr&amount=12000&currency=krw&asset=SOL&label=Seoul%20Coffee%20(NFC%20tag)&memo=DLP-NFC-1' -n app.dallopay.seeker/.MainActivity" >/dev/null
+  sleep 2
+}
+
 scene() { # scene <name> <flow...>; records one clip while the flows run
   local name="$1"; shift
   adb shell rm -f /sdcard/clip.mp4
@@ -59,7 +65,8 @@ scene 02-sign 02-sign.yaml
 scene 03-notification 03-notify.yaml "!adb shell cmd statusbar expand-notifications; sleep 3" 03b-open-notification.yaml
 scene 04-rugpull 04-rugpull.yaml
 scene 05-skr 05-skr.yaml
-scene 06-pay 06-pay.yaml || note "pay scene incomplete (wallet not funded or devnet busy)"
+# NFC: the emulator has no radio, so adb sends the intent Android sends when a DalloPay tag is tapped
+scene 06-nfc 06a-scan.yaml "!nfc_tap" 06b-nfc.yaml
 scene 07-merchant 07-merchant.yaml
 # Offline: the banner and the warning feedback
 adb shell rm -f /sdcard/clip.mp4

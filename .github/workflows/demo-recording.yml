@@ -61,3 +61,25 @@ jobs:
         with:
           name: demo-recording-${{ inputs.tag }}
           path: demo-out
+
+  film:
+    needs: record
+    if: ${{ !inputs.quick }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: demo-recording-${{ inputs.tag }}
+          path: demo-out
+      - name: ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core >/dev/null && ffmpeg -hide_banner -filters | grep -c drawtext
+      - name: Compose the film (slates + emulator clips + narration)
+        run: python3 video/v1.3/compose.py demo-out/clips film/demo-video.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: demo-film-${{ inputs.tag }}
+          path: |
+            film/demo-video.mp4
+            film/demo-video.srt
+            film/demo-video-report.txt

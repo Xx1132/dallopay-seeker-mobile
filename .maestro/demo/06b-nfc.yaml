@@ -1,0 +1,14 @@
+# Scene 6b: the app was cold-started by the NDEF_DISCOVERED intent a tag tap produces (sent by adb);
+# the tag carries dallopay://pay?to=lorena.skr…, so checkout resolves the name before anything else
+appId: app.dallopay.seeker
+---
+- extendedWaitUntil:
+    visible: "Amount due|AMOUNT DUE"
+    timeout: 60000
+- extendedWaitUntil:
+    visible: "AllDomains.*"
+    timeout: 45000
+- extendedWaitUntil:
+    visible: "__never__"
+    timeout: 4000
+    optional: true
