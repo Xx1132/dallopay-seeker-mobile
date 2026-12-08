@@ -1,0 +1,41 @@
+# Re-composes the demo film from the clips of an earlier "Demo recording" run, without recording
+# again: for changes to slates, narration or compose.py only. The phone footage is the same.
+name: Demo film (from recorded clips)
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'Demo recording run id whose clips to use'
+        required: true
+      tag:
+        description: 'Release tag the clips were recorded from'
+        required: true
+        default: 'v1.3.0'
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  film:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: demo-recording-${{ inputs.tag }}
+          path: demo-out
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+      - name: ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core >/dev/null && ffmpeg -hide_banner -filters | grep -c drawtext
+      - name: Compose the film (slates + emulator clips + narration)
+        run: python3 video/v1.3/compose.py demo-out/clips film/demo-video.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: demo-film-${{ inputs.tag }}-from-${{ inputs.run_id }}
+          path: |
+            film/demo-video.mp4
+            film/demo-video.srt
+            film/demo-video-report.txt
