@@ -1,4 +1,5 @@
 import {
+  ComputeBudgetProgram,
   Connection,
   LAMPORTS_PER_SOL,
   PublicKey,
@@ -14,6 +15,7 @@ import {
   getAssociatedTokenAddressSync,
 } from '@solana/spl-token'
 import { DEVNET_USDC_MINT } from '@/constants/app-config'
+import { FEE_VAULT } from './settle'
 import type { PayAsset } from './payment-request'
 
 export type Quote = {
@@ -41,17 +43,38 @@ export async function buildPaymentTx(opts: {
   to: PublicKey
   quote: Quote
   memo: string
+  /** Solana Pay reference: added read-only to the merchant transfer so the merchant can find this payment */
+  reference?: PublicKey
+  /** DalloPay fee in the asset's base units (0 for SGT VIP); paid on top, the merchant gets the exact amount */
+  feeUnits?: bigint
+  /** compute-unit price for SGT VIP "priority settlement" */
+  priorityMicroLamports?: number
 }) {
-  const { connection, payer, to, quote, memo } = opts
+  const { connection, payer, to, quote, memo, reference, feeUnits = 0n, priorityMicroLamports } = opts
   const ixs: TransactionInstruction[] = []
+  if (priorityMicroLamports) {
+    ixs.push(ComputeBudgetProgram.setComputeUnitLimit({ units: 120_000 }))
+    ixs.push(ComputeBudgetProgram.setComputeUnitPrice({ microLamports: priorityMicroLamports }))
+  }
+  const vault = new PublicKey(FEE_VAULT)
   if (quote.asset === 'SOL') {
-    ixs.push(SystemProgram.transfer({ fromPubkey: payer, toPubkey: to, lamports: quote.baseUnits }))
+    const pay = SystemProgram.transfer({ fromPubkey: payer, toPubkey: to, lamports: quote.baseUnits })
+    if (reference) pay.keys.push({ pubkey: reference, isSigner: false, isWritable: false })
+    ixs.push(pay)
+    if (feeUnits > 0n) ixs.push(SystemProgram.transfer({ fromPubkey: payer, toPubkey: vault, lamports: feeUnits }))
   } else {
     const mint = new PublicKey(DEVNET_USDC_MINT)
     const fromAta = getAssociatedTokenAddressSync(mint, payer)
     const toAta = getAssociatedTokenAddressSync(mint, to, true)
     ixs.push(createAssociatedTokenAccountIdempotentInstruction(payer, toAta, to, mint))
-    ixs.push(createTransferCheckedInstruction(fromAta, mint, toAta, payer, quote.baseUnits, 6))
+    const pay = createTransferCheckedInstruction(fromAta, mint, toAta, payer, quote.baseUnits, 6)
+    if (reference) pay.keys.push({ pubkey: reference, isSigner: false, isWritable: false })
+    ixs.push(pay)
+    if (feeUnits > 0n) {
+      const vaultAta = getAssociatedTokenAddressSync(mint, vault, true)
+      ixs.push(createAssociatedTokenAccountIdempotentInstruction(payer, vaultAta, vault, mint))
+      ixs.push(createTransferCheckedInstruction(fromAta, mint, vaultAta, payer, feeUnits, 6))
+    }
   }
   ixs.push(createMemoInstruction(memo, [payer]))
 

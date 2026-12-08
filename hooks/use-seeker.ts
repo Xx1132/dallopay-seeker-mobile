@@ -2,6 +2,8 @@ import { Platform } from 'react-native'
 import { useMutation } from '@tanstack/react-query'
 import { useMobileWallet } from '@wallet-ui/react-native-web3js'
 import { AppConfig } from '@/constants/app-config'
+import { readSgtMints } from '@/lib/sgt'
+import { saveVipPass, useRefreshVip } from '@/lib/vip'
 
 /** Seeker hardware detection (UI hint only — entitlement is decided server-side via the SGT check). */
 export function isSeekerDevice(): boolean {
@@ -17,6 +19,9 @@ export type SeekerVerifyResult = {
   sgtMints: string[]
   address: string
   rpcUnavailable?: boolean
+  /** where the SGT was read: the Worker's mainnet RPC or this phone (signature always verified by the Worker) */
+  source?: 'server' | 'device'
+  rpc?: string
 }
 
 /**
@@ -26,7 +31,9 @@ export type SeekerVerifyResult = {
  */
 export function useSeekerVerify() {
   const { signIn, account } = useMobileWallet()
+  const refreshVip = useRefreshVip()
   return useMutation({
+    onSuccess: () => refreshVip(),
     mutationFn: async (): Promise<SeekerVerifyResult> => {
       const issued = await fetch(`${AppConfig.proxyUrl}/seeker/nonce`, { method: 'POST' }).then((r) => r.json())
       const output = await signIn({ ...issued.payload, address: account?.address.toBase58() })
@@ -43,11 +50,29 @@ export function useSeekerVerify() {
         }),
       })
       const body = await res.json()
+      let result: SeekerVerifyResult
       if (res.status === 503 && body?.verified) {
-        return { verified: true, isSeekerOwner: false, sgtMints: [], address: address!, rpcUnavailable: true }
+        // The Worker verified the SIWS signature but its mainnet RPC was throttled (public nodes block
+        // datacenter IPs). Read the SGT from this phone instead; the signature check stays server-side.
+        try {
+          const read = await readSgtMints(address!)
+          result = { verified: true, isSeekerOwner: read.mints.length > 0, sgtMints: read.mints, address: address!, source: 'device', rpc: read.rpc }
+        } catch {
+          return { verified: true, isSeekerOwner: false, sgtMints: [], address: address!, rpcUnavailable: true }
+        }
+      } else {
+        if (!res.ok) throw new Error(body?.error ?? `verify failed (${res.status})`)
+        result = { ...body, source: 'server' }
       }
-      if (!res.ok) throw new Error(body?.error ?? `verify failed (${res.status})`)
-      return body
+      await saveVipPass({
+        address: result.address,
+        isSeekerOwner: result.isSeekerOwner,
+        sgtMints: result.sgtMints,
+        source: result.source ?? 'server',
+        rpc: result.rpc,
+        verifiedAt: Date.now(),
+      })
+      return result
     },
   })
 }

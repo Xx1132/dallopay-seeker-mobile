@@ -13,12 +13,17 @@
  *   GET  /api/policy                     -> thresholds, data source, integration points
  *   POST /seeker/nonce                   -> issues a server-pinned SIWS payload (HMAC-signed, 5 min TTL)
  *   POST /seeker/verify                  -> verifies the SIWS signature, then checks the wallet for a
- *                                           Seeker Genesis Token on mainnet
+ *                                           Seeker Genesis Token on mainnet (SGT holders = VIP tier)
+ *   GET  /seeker/sgt?address=            -> read-only SGT lookup for any address (no signature, no VIP)
+ *   GET  /settle/quote?input=&usdc=&vip= -> Jupiter ExactOut quote: <input token> -> exact merchant USDC
+ *   POST /settle/build                   -> one mainnet v0 tx (Jupiter swap + exact USDC transfer with a
+ *                                           Solana Pay reference + fee leg + memo), dry-run simulated
  */
 import { getSeekerGenesisTokens } from '@solana-mobile/skr-genesis-token'
 import { address as toAddress, createSolanaRpc, getBase58Encoder } from '@solana/kit'
 import { verifySignIn } from '@solana/wallet-standard-util'
 import { GUARD_POLICY, assessToken, snapshotFrom } from './guard.js'
+import { FEE_POLICY, settleBuild, settleQuote } from './settle.js'
 
 const ALLOWED = [
   // Simple Price — fiat <-> SOL/USDC conversion
@@ -103,9 +108,20 @@ export default {
       if (url.pathname === '/seeker/verify' && request.method === 'POST') {
         return cors(await verifySeeker(request, env))
       }
+      if (url.pathname === '/seeker/sgt' && request.method === 'GET') return cors(await sgtLookup(url.searchParams.get('address'), env))
+      if (url.pathname === '/settle/quote' && request.method === 'GET') {
+        const r = await settleQuote(url.searchParams)
+        return cors(json(r.body, r.status))
+      }
+      if (url.pathname === '/settle/build' && request.method === 'POST') {
+        const b = await request.json().catch(() => null)
+        if (!b) return cors(json({ error: 'bad_json' }, 400))
+        const r = await settleBuild(b, env, mainnetRpcChain(env))
+        return cors(json(r.body, r.status))
+      }
       return cors(json({ error: 'not_found' }, 404))
     } catch (err) {
-      return cors(json({ error: 'internal', message: String(err?.message ?? err) }, 500))
+      return cors(json({ error: err?.status ? 'upstream' : 'internal', message: String(err?.message ?? err) }, err?.status ?? 500))
     }
   },
 }
@@ -159,6 +175,7 @@ async function health(env, deep = false) {
     coingecko: { keyConfigured: Boolean(env.COINGECKO_API_KEY), plan: plan.name, base: plan.base, runtimeFallback: false, ...upstream },
     seekerVerifier: { mainnetRpc: env.SOLANA_MAINNET_RPC_URL ? 'custom' : 'public', rpcCount: mainnetRpcChain(env).length, ...(deep ? { rpcs: await probeRpcs(env) } : {}) },
     circuitBreaker: { minScore: GUARD_POLICY.minScore, failClosed: true, agent: env.GUARD_AGENT_URL ? 'linked' : 'off' },
+    settlement: { swap: 'Jupiter ExactOut (lite-api.jup.ag)', settleIn: 'USDC', solanaPayReference: true, standardFeeBps: FEE_POLICY.standardBps, sgtVipFeeBps: FEE_POLICY.vipBps, dryRun: 'simulateTransaction (mainnet)' },
     latencyMs: Date.now() - started,
     time: new Date().toISOString(),
   })
@@ -380,9 +397,17 @@ async function verifySeeker(request, env) {
   usedNonces.set(payload.nonce, Date.now())
   for (const [n, t] of usedNonces) if (Date.now() - t > SIWS_TTL_MS) usedNonces.delete(n)
 
-  // A dedicated RPC (secret) first; public endpoints as fallbacks (some block datacenter IPs).
+  const { mints, lastErr } = await sgtMintsFor(address, env)
+  // An RPC outage must not read as "you do not own a Seeker"
+  if (!mints) return json({ verified: true, error: 'rpc_unavailable', message: String(lastErr?.message ?? lastErr) }, 503)
+  return json({ verified: true, address, isSeekerOwner: mints.length > 0, sgtMints: mints, tier: mints.length ? 'SGT_VIP' : 'STANDARD', fees: FEE_POLICY })
+}
+
+/** Seeker Genesis Token mints held by `address` on mainnet: dedicated RPC first, public fallbacks after. */
+async function sgtMintsFor(address, env) {
   let mints
   let lastErr
+  let rpcHost
   outer: for (const endpoint of mainnetRpcChain(env)) {
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
@@ -390,6 +415,7 @@ async function verifySeeker(request, env) {
           abortSignal: AbortSignal.timeout(RPC_TIMEOUT_MS),
         })
         mints = tokens.map((t) => String(t.mint))
+        rpcHost = new URL(endpoint).host
         break outer
       } catch (e) {
         lastErr = e
@@ -402,9 +428,21 @@ async function verifySeeker(request, env) {
       }
     }
   }
-  // An RPC outage must not read as "you do not own a Seeker"
-  if (!mints) return json({ verified: true, error: 'rpc_unavailable', message: String(lastErr?.message ?? lastErr) }, 503)
-  return json({ verified: true, address, isSeekerOwner: mints.length > 0, sgtMints: mints })
+  return { mints, lastErr, rpcHost }
+}
+
+/** Read-only lookup (no signature): shows whether an address holds an SGT. It never grants the VIP tier. */
+async function sgtLookup(address, env) {
+  let key
+  try {
+    key = getBase58Encoder().encode(String(address ?? ''))
+  } catch {
+    key = null
+  }
+  if (!key || key.length !== 32) return json({ error: 'malformed_address' }, 400)
+  const { mints, lastErr, rpcHost } = await sgtMintsFor(address, env)
+  if (!mints) return json({ error: 'rpc_unavailable', message: String(lastErr?.message ?? lastErr) }, 503)
+  return json({ address, isSeekerOwner: mints.length > 0, sgtMints: mints, rpc: rpcHost, tier: mints.length ? 'SGT_VIP' : 'STANDARD', fees: FEE_POLICY, signatureVerified: false })
 }
 
 function json(data, status = 200) {

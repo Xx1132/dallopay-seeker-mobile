@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { Image, Linking, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
+import { Image, Linking, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { LinearGradient } from 'expo-linear-gradient'
 import { Ionicons } from '@expo/vector-icons'
@@ -17,6 +17,9 @@ import { fmtCrypto, fmtFiat, fmtPct, short } from '@/lib/format'
 import { getProxyHealth } from '@/lib/coingecko'
 import { useNetwork } from '@/features/network/use-network'
 import { AppConfig } from '@/constants/app-config'
+import { readSgtMints } from '@/lib/sgt'
+import { isVip, useVipPass } from '@/lib/vip'
+import { FEE_POLICY } from '@/lib/settle'
 
 const ASSETS = [
   { id: 'solana', sym: 'SOL', name: 'Solana', color: C.purple },
@@ -35,6 +38,14 @@ export default function HomeScreen() {
   const [busy, setBusy] = useState<string | null>(null)
   const [err, setErr] = useState<unknown>(null)
   const onSeeker = isSeekerDevice()
+  const vipPass = useVipPass(account?.address.toBase58())
+  const vip = isVip(vipPass.data)
+  const [lookup, setLookup] = useState('')
+  const sgtLookup = useQuery({
+    queryKey: ['sgt-lookup', lookup],
+    enabled: false,
+    queryFn: () => readSgtMints(lookup.trim()),
+  })
 
   const balances = useQuery({
     queryKey: ['balances', selectedNetwork.id, account?.address.toBase58()],
@@ -157,7 +168,9 @@ export default function HomeScreen() {
         <Card>
           <Row style={{ justifyContent: 'space-between' }}>
             <H2>Seeker Genesis Token</H2>
-            {seeker.data ? (
+            {vip ? (
+              <Chip text="SGT VIP" icon="ribbon" color={C.green} />
+            ) : seeker.data ? (
               seeker.data.isSeekerOwner ? (
                 <Chip text="VERIFIED SEEKER" icon="ribbon" color={C.green} />
               ) : seeker.data.rpcUnavailable ? (
@@ -172,7 +185,7 @@ export default function HomeScreen() {
           {seeker.data ? (
             <Sub>
               {seeker.data.isSeekerOwner
-                ? `Signature verified server-side. SGT mint ${short(seeker.data.sgtMints[0], 6)} — Seeker badge unlocked.`
+                ? `Signature verified server-side; SGT ${short(seeker.data.sgtMints[0], 6)} read ${seeker.data.source === 'device' ? 'on-device from mainnet (' + (seeker.data.rpc ?? 'rpc') + ')' : 'by the Worker'}.`
                 : seeker.data.rpcUnavailable
                   ? 'SIWS signature verified by the server. Mainnet SGT lookup is temporarily unavailable — try again shortly.'
                   : 'Signature verified, but this wallet holds no Seeker Genesis Token on mainnet.'}
@@ -189,6 +202,34 @@ export default function HomeScreen() {
             onPress={() => seeker.mutate()}
           />
           {seeker.error ? <ErrorNote error={seeker.error} /> : null}
+          <View style={{ backgroundColor: vip ? C.green + '14' : C.bg2, borderRadius: R.md, padding: 12, gap: 4, borderWidth: 1, borderColor: vip ? C.green + '55' : C.border }}>
+            <Text style={{ color: vip ? C.green : C.text, fontWeight: '800' }}>{vip ? 'VIP unlocked: 0% fee · priority settlement' : 'SGT holders pay 0% DalloPay fee'}</Text>
+            <Sub style={{ fontSize: 12 }}>
+              Standard {FEE_POLICY.standardBps / 100}% → SGT VIP 0%, plus a {FEE_POLICY.vipPriorityMicroLamports / 1000}k µlamports/CU priority fee so VIP payments land first. Pass bound to the verified address, 24 h.
+            </Sub>
+          </View>
+          <Label>Look up any wallet (read-only, mainnet)</Label>
+          <Row style={{ gap: 8 }}>
+            <TextInput
+              value={lookup}
+              onChangeText={setLookup}
+              placeholder="Solana address"
+              placeholderTextColor={C.dim}
+              autoCapitalize="none"
+              autoCorrect={false}
+              style={{ flex: 1, color: C.text, backgroundColor: C.bg2, borderRadius: R.md, paddingHorizontal: 12, paddingVertical: 10, fontFamily: 'monospace', fontSize: 12, borderWidth: 1, borderColor: C.border }}
+            />
+            <Button title="Check" icon="search" variant="dark" loading={sgtLookup.isFetching} disabled={lookup.trim().length < 32} onPress={() => sgtLookup.refetch()} />
+          </Row>
+          {sgtLookup.data ? (
+            <Sub style={{ color: sgtLookup.data.mints.length ? C.green : C.amber }}>
+              {sgtLookup.data.mints.length
+                ? `${short(lookup.trim(), 5)} holds SGT ${short(sgtLookup.data.mints[0], 5)} — would be VIP after a signed check (${sgtLookup.data.rpc}).`
+                : `${short(lookup.trim(), 5)} holds no Seeker Genesis Token (${sgtLookup.data.rpc}).`}
+            </Sub>
+          ) : sgtLookup.error ? (
+            <ErrorNote error={sgtLookup.error} />
+          ) : null}
         </Card>
 
         {/* Live rates */}

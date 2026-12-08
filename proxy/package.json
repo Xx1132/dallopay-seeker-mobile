@@ -6,12 +6,14 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "test": "node --test test/guard.test.mjs"
+    "test": "node --test test/guard.test.mjs test/settle.test.mjs"
   },
   "dependencies": {
     "@solana-mobile/skr-genesis-token": "latest",
     "@solana/kit": "latest",
-    "@solana/wallet-standard-util": "latest"
+    "@solana/spl-token": "^0.4.15",
+    "@solana/wallet-standard-util": "latest",
+    "@solana/web3.js": "^1.99.0"
   },
   "devDependencies": {
     "wrangler": "latest"

@@ -17,6 +17,9 @@ import { usePrices, assetCoinId } from '@/hooks/use-prices'
 import { getTopPools } from '@/lib/coingecko'
 import { buildPaymentTx, getUsdcBalance, makeQuote } from '@/lib/pay'
 import { addPayment } from '@/lib/history'
+import { isVip, useVipPass } from '@/lib/vip'
+import { buildSettlement, FEE_POLICY, FEE_VAULT, feeFor, newReference, uiAmount } from '@/lib/settle'
+import { biometricGate, BiometricResult } from '@/lib/biometric'
 import { PayAsset, parseScanned } from '@/lib/payment-request'
 import { fmtCompact, priceImpact } from '@/lib/safety'
 import { fmtCrypto, fmtFiat, fmtPct, short } from '@/lib/format'
@@ -40,7 +43,11 @@ export default function PayScreen() {
   const [asset, setAsset] = useState<PayAsset>(request?.asset ?? 'SOL')
   const [lockedAt, setLockedAt] = useState(() => Date.now())
   const [now, setNow] = useState(() => Date.now())
-  const [step, setStep] = useState<'review' | 'signing' | 'confirming' | 'done'>('review')
+  const [step, setStep] = useState<'review' | 'biometric' | 'signing' | 'confirming' | 'done'>('review')
+  const [reference, setReference] = useState(() => newReference())
+  const [bio, setBio] = useState<BiometricResult | null>(null)
+  const [paid, setPaid] = useState<{ asset: PayAsset; amount: number; feeUnits: bigint; settledUsdc: boolean } | null>(null)
+  const [refFound, setRefFound] = useState<'idle' | 'checking' | 'found' | 'missing'>('idle')
   const [sig, setSig] = useState<string | null>(null)
   const [err, setErr] = useState<unknown>(null)
   // Pay-With-Anything: a long-tail SPL token the customer wants to pay with
@@ -130,6 +137,40 @@ export default function PayScreen() {
   })
   const insufficient = !!quote && balance.data !== undefined && balance.data < quote.cryptoAmount + (asset === 'SOL' ? 0.00001 : 0)
 
+  // SGT VIP tier (SIWS-verified Seeker Genesis Token holder): 0% DalloPay fee + priority settlement
+  const vipPass = useVipPass(account?.address.toBase58())
+  const vip = isVip(vipPass.data)
+
+  // Pay-With-Any-Token: the merchant is settled in EXACT USDC. Mainnet route via Jupiter, dry-run proof.
+  const usdcQuote = useMemo(() => quoteFor('USDC'), [request, prices.data, lockedAt]) // eslint-disable-line react-hooks/exhaustive-deps
+  const settle = useQuery({
+    queryKey: ['settle', payWith?.mint, usdcQuote?.baseUnits.toString(), vip, reference.toBase58()],
+    enabled: !!payWith && decision?.verdict === 'ALLOW' && !!usdcQuote,
+    queryFn: () =>
+      buildSettlement({
+        input: payWith!.mint,
+        usdc: Number(usdcQuote!.baseUnits) / 1e6,
+        payer: account?.address.toBase58() ?? request!.to,
+        merchant: request!.to,
+        reference: reference.toBase58(),
+        vip,
+        memo: `DalloPay|${request!.memo ?? 'payment'}|ref=${reference.toBase58().slice(0, 8)}`,
+      }),
+    staleTime: 25_000,
+    retry: 1,
+  })
+  const usdcBal = useQuery({
+    queryKey: ['pay-usdc-balance', account?.address.toBase58(), selectedNetwork.id],
+    enabled: !!account && !!payWith,
+    queryFn: () => getUsdcBalance(connection, account!.address),
+  })
+  // devnet settlement leg of Pay-With-Any-Token: exact USDC when the wallet has devnet USDC, else SOL
+  const settleAsset: PayAsset = payWith ? (usdcQuote && (usdcBal.data ?? 0) >= usdcQuote.cryptoAmount * (1 + FEE_POLICY.standardBps / 10_000) ? 'USDC' : 'SOL') : asset
+  const settleQuote = payWith ? (settleAsset === 'USDC' ? usdcQuote : quoteFor('SOL')) : quote
+  const feeUnits = settleQuote ? feeFor(settleQuote.baseUnits, vip) : 0n
+  const feeUi = settleQuote ? Number(feeUnits) / 10 ** (settleQuote.asset === 'SOL' ? 9 : 6) : 0
+  const payInUi = settle.data && decision?.token ? uiAmount(settle.data.quote.inAmount, decision.token.decimals) : null
+
   function quoteFor(a: PayAsset) {
     if (!request) return null
     const c = prices.data?.[assetCoinId(a)]
@@ -140,8 +181,8 @@ export default function PayScreen() {
   }
 
   async function pay(override?: PayAsset) {
-    const a = override ?? asset
-    const q = override ? quoteFor(override) : quote
+    const a = override ?? (payWith ? settleAsset : asset)
+    const q = override ? quoteFor(override) : payWith ? settleQuote : quote
     if (!request || !q) return
     // Fail-closed: a guarded token may only be paid after an ALLOW verdict.
     if (!override && blocked) {
@@ -150,6 +191,15 @@ export default function PayScreen() {
     }
     setErr(null)
     try {
+      // 1) Circuit Breaker passed (above)  2) Android BiometricPrompt  3) Mobile Wallet Adapter signature
+      setStep('biometric')
+      const b = await biometricGate(`Pay ${request.currency === 'token' ? fmtCrypto(request.amount, a) : fmtFiat(request.amount, request.currency)} to ${request.label || short(request.to)}`)
+      setBio(b)
+      if (!b.ok) {
+        setErr(new Error(b.reason))
+        setStep('review')
+        return
+      }
       let payer = account?.address
       if (!payer) payer = (await connect()).publicKey
       setStep('signing')
@@ -158,13 +208,24 @@ export default function PayScreen() {
           ? `|guard=BLOCK:${paySymbol}->${a}`
           : `|paywith=${paySymbol}|guard=${decision.score}`
         : ''
-      const memo = `DalloPay|${request.memo ?? 'payment'}|${fmtFiat(request.amount, request.currency)}${guardTag}`
+      const jupTag = !override && payWith && settle.data ? `|jup=${settle.data.quote.inAmount}:${paySymbol}->${settle.data.quote.merchantUsdc}USDC` : ''
+      const tierTag = vip ? '|tier=SGT_VIP' : '|tier=STD'
+      const memo = `DalloPay|${request.memo ?? 'payment'}|${fmtFiat(request.amount, request.currency)}${guardTag}${jupTag}${tierTag}`
+      // the SOL fee vault must exist (rent-exempt) before it can take a small fee; the first fee opens it
+      let fee = feeFor(q.baseUnits, vip)
+      if (fee > 0n && a === 'SOL') {
+        const vaultLamports = await connection.getBalance(new PublicKey(FEE_VAULT)).catch(() => 0)
+        if (vaultLamports === 0) fee = fee > 890_880n ? fee : 890_880n
+      }
       const { tx, minContextSlot, latestBlockhash } = await buildPaymentTx({
         connection,
         payer: payer!,
         to: new PublicKey(request.to),
         quote: q,
         memo,
+        reference,
+        feeUnits: fee,
+        priorityMicroLamports: vip ? FEE_POLICY.vipPriorityMicroLamports : undefined,
       })
       const signature = await signAndSendTransactions(tx, minContextSlot)
       setSig(signature)
@@ -183,10 +244,22 @@ export default function PayScreen() {
         cluster: selectedNetwork.id,
       })
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {})
+      setPaid({ asset: a, amount: q.cryptoAmount, feeUnits: fee, settledUsdc: a === 'USDC' })
       setStep('done')
     } catch (e) {
       setErr(e)
       setStep('review')
+      setReference(newReference())
+    }
+  }
+
+  async function checkReference() {
+    setRefFound('checking')
+    try {
+      const found = await connection.getSignaturesForAddress(reference, { limit: 5 }, 'confirmed')
+      setRefFound(found.some((f) => f.signature === sig) ? 'found' : 'missing')
+    } catch {
+      setRefFound('missing')
     }
   }
 
@@ -200,7 +273,7 @@ export default function PayScreen() {
     )
   }
 
-  if (step === 'done' && sig && quote) {
+  if (step === 'done' && sig && paid) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
         <View style={{ flex: 1, padding: 20, alignItems: 'center', justifyContent: 'center', gap: 16 }}>
@@ -209,9 +282,24 @@ export default function PayScreen() {
           </LinearGradient>
           <Text style={{ color: C.text, fontSize: 30, fontWeight: '900' }}>Paid {fmtFiat(request.amount, request.currency)}</Text>
           <Sub style={{ textAlign: 'center' }}>
-            {fmtCrypto(quote.cryptoAmount, asset)} sent to {request.label || short(request.to)} on Solana {selectedNetwork.label}
+            {paid.settledUsdc ? 'Merchant settled in exactly ' : ''}
+            {fmtCrypto(paid.amount, paid.asset)} sent to {request.label || short(request.to)} on Solana {selectedNetwork.label}
           </Sub>
+          <Row style={{ gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
+            {vip ? <Chip text="SGT VIP · 0% fee · priority" icon="ribbon" color={C.green} /> : <Chip text={`fee ${fmtCrypto(Number(paid.feeUnits) / 10 ** (paid.asset === 'SOL' ? 9 : 6), paid.asset)}`} color={C.sub} />}
+            {bio?.ok ? <Chip text={bio.method === 'not_enrolled' ? 'no screen lock · wallet approval only' : `${bio.method === 'biometric' ? 'biometric' : 'device PIN'} ✓ → MWA`} icon="finger-print" color={bio.method === 'not_enrolled' ? C.amber : C.teal} /> : null}
+            {payWith && decision ? <Chip text={`guard ${decision.score}/100`} icon="shield-checkmark" color={C.green} /> : null}
+          </Row>
           <Card style={{ alignSelf: 'stretch' }}>
+            <Label>Solana Pay reference</Label>
+            <Text style={{ color: C.text, fontFamily: 'monospace', fontSize: 12 }}>{reference.toBase58()}</Text>
+            <Button
+              title={refFound === 'found' ? 'Found on-chain by reference ✓' : refFound === 'missing' ? 'Not indexed yet — check again' : 'Verify payment by reference'}
+              icon="search"
+              variant="dark"
+              loading={refFound === 'checking'}
+              onPress={checkReference}
+            />
             <Label>Transaction signature</Label>
             <Text style={{ color: C.text, fontFamily: 'monospace', fontSize: 12 }}>{sig}</Text>
             <Button title="View on Solana Explorer" icon="open-outline" variant="dark" onPress={() => Linking.openURL(getExplorerUrl(`tx/${sig}`))} />
@@ -307,10 +395,10 @@ export default function PayScreen() {
             {payWith ? (
               <>
                 <Text style={{ color: blocked ? C.dim : C.amber, fontSize: 28, fontWeight: '900' }}>
-                  {decision?.tokenAmount ? `≈ ${fmtCompact(decision.tokenAmount)} ${paySymbol}` : blocked && decision ? `${paySymbol} blocked` : 'Checking…'}
+                  {payInUi ? `${fmtCompact(payInUi)} ${paySymbol}` : decision?.tokenAmount ? `≈ ${fmtCompact(decision.tokenAmount)} ${paySymbol}` : blocked && decision ? `${paySymbol} blocked` : 'Checking…'}
                 </Text>
                 <Sub style={{ fontSize: 11 }}>
-                  Devnet demo: settles {quote ? fmtCrypto(quote.cryptoAmount, 'SOL') : '…'} with the token and guard score in the memo. On mainnet this leg is a token→SOL/USDC swap.
+                  Merchant receives exactly {usdcQuote ? fmtCrypto(usdcQuote.cryptoAmount, 'USDC') : '…'} — Jupiter ExactOut swap on mainnet (dry-run below); the devnet leg settles with the same reference.
                 </Sub>
               </>
             ) : (
@@ -334,6 +422,49 @@ export default function PayScreen() {
 
         <Card>
           <Row style={{ justifyContent: 'space-between' }}>
+            <H2>Settlement</H2>
+            {vip ? <Chip text="SGT VIP" icon="ribbon" color={C.green} /> : <Chip text="Standard" color={C.sub} />}
+          </Row>
+          <Row style={{ gap: 10 }}>
+            <Stat label="DalloPay fee" value={vip ? '0%' : `${FEE_POLICY.standardBps / 100}%`} sub={settleQuote ? (vip ? 'waived for Seeker owners' : `≈ ${fmtCrypto(feeUi, settleQuote.asset)}`) : '…'} color={vip ? C.green : undefined} />
+            <Stat label="Settlement" value={vip ? 'Priority' : 'Normal'} sub={vip ? `${FEE_POLICY.vipPriorityMicroLamports / 1000}k µlamports/CU` : 'base fee only'} color={vip ? C.green : undefined} />
+          </Row>
+          {!vip ? <Sub style={{ fontSize: 12 }}>Verify a Seeker Genesis Token on Home to unlock 0% fee and priority settlement.</Sub> : <Sub style={{ fontSize: 12 }}>SGT {short(vipPass.data?.sgtMints[0] ?? '', 5)} · verified {vipPass.data?.source === 'device' ? 'signature server-side, SGT read on-device' : 'server-side'}</Sub>}
+          {payWith && decision?.verdict === 'ALLOW' ? (
+            <View style={{ backgroundColor: C.bg2, borderRadius: R.md, padding: 12, gap: 6 }}>
+              <Row style={{ justifyContent: 'space-between' }}>
+                <Label>Jupiter → exact USDC</Label>
+                {settle.data?.simulation.ok ? <Chip text="mainnet dry-run ✓" icon="flask" color={C.green} /> : settle.isLoading ? <Chip text="routing…" color={C.sub} /> : settle.error || settle.data?.simulation.ok === false ? <Chip text="dry-run failed" color={C.amber} /> : null}
+              </Row>
+              {settle.data ? (
+                <>
+                  <Text style={{ color: C.text, fontWeight: '800' }}>
+                    {payInUi ? fmtCompact(payInUi) : settle.data.quote.inAmount} {paySymbol} → {settle.data.quote.merchantUsdc} USDC
+                  </Text>
+                  <Sub style={{ fontSize: 11 }}>
+                    Route {settle.data.quote.route.join(' → ') || 'Jupiter'} · ExactOut · slippage {settle.data.quote.slippageBps / 100}% · impact {(settle.data.quote.priceImpactPct * 100).toFixed(3)}%
+                  </Sub>
+                  {settle.data.simulation.ok ? (
+                    <Sub style={{ fontSize: 11, color: C.green }}>
+                      simulateTransaction on mainnet: merchant USDC {settle.data.simulation.merchantUsdcDelta} {settle.data.simulation.exact ? '(exact)' : ''} · {settle.data.simulation.unitsConsumed} CU ·{' '}
+                      {settle.data.simulation.simulatedAs === 'public_holder_dry_run' ? 'dry-run as a public holder (read-only)' : 'as your wallet'}
+                    </Sub>
+                  ) : null}
+                  <Sub style={{ fontSize: 11 }}>
+                    Devnet leg: {settleAsset === 'USDC' ? `exactly ${usdcQuote ? fmtCrypto(usdcQuote.cryptoAmount, 'USDC') : '…'} (devnet USDC)` : `${settleQuote ? fmtCrypto(settleQuote.cryptoAmount, 'SOL') : '…'} SOL — no devnet USDC in this wallet`} with Solana Pay reference {short(reference.toBase58(), 4)}
+                  </Sub>
+                </>
+              ) : settle.error ? (
+                <ErrorNote error={settle.error} />
+              ) : (
+                <Sub style={{ fontSize: 11 }}>Asking Jupiter for an ExactOut route…</Sub>
+              )}
+            </View>
+          ) : null}
+        </Card>
+
+        <Card>
+          <Row style={{ justifyContent: 'space-between' }}>
             <H2>Wallet</H2>
             {account ? <Chip text={short(account.address.toBase58())} icon="wallet" color={C.purple} /> : <Chip text="not connected" color={C.amber} />}
           </Row>
@@ -352,7 +483,9 @@ export default function PayScreen() {
         <Button
           testID="pay"
           title={
-            step === 'signing'
+            step === 'biometric'
+              ? 'Confirm with biometrics…'
+              : step === 'signing'
               ? 'Approve in wallet…'
               : step === 'confirming'
                 ? 'Confirming on Solana…'
@@ -360,18 +493,18 @@ export default function PayScreen() {
                   ? decision
                     ? 'Blocked by Circuit Breaker — see safe route'
                     : 'Checking token safety…'
-                  : payWith && decision?.tokenAmount
-                    ? `Pay ≈ ${fmtCompact(decision.tokenAmount)} ${paySymbol}`
+                  : payWith && (payInUi || decision?.tokenAmount)
+                    ? `Pay ${fmtCompact(payInUi ?? decision!.tokenAmount!)} ${paySymbol} → USDC`
                     : account
                       ? `Pay ${quote ? fmtCrypto(quote.cryptoAmount, asset) : ''}`
                       : 'Connect & Pay'
           }
           icon="flash"
-          loading={step === 'signing' || step === 'confirming'}
-          disabled={!quote || insufficient || (!!payWith && guard.isLoading)}
+          loading={step === 'biometric' || step === 'signing' || step === 'confirming'}
+          disabled={!settleQuote || (!payWith && insufficient) || (!!payWith && guard.isLoading)}
           onPress={() => pay()}
         />
-        <Sub style={{ textAlign: 'center', fontSize: 11 }}>Signed with signAndSendTransactions via Mobile Wallet Adapter · memo recorded on-chain</Sub>
+        <Sub style={{ textAlign: 'center', fontSize: 11 }}>Circuit Breaker → BiometricPrompt → signAndSendTransactions (MWA) · Solana Pay reference + memo on-chain</Sub>
       </ScrollView>
       <CircuitBreakerModal
         visible={blockOpen}

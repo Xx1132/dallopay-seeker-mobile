@@ -44,7 +44,7 @@ Live `/guard` results on 2026-12-08 for an $8.50 bill:
   - Minutes-old pump.fun pools with $0.8–2.7K liquidity scored 0–36.
 - **Latency:** about 0.3 s on a cold check, which runs four CoinGecko calls in parallel, and 5–25 ms from the Worker's in-memory cache.
 
-On Devnet the "pay with token" leg settles in SOL. The token, its guard score and any re-route are written into the on-chain memo (`…|paywith=BONK|guard=100` or `…|guard=BLOCK:POPPY->USDC`). On mainnet that leg is a token→USDC/SOL swap.
+Since v1.2 an ALLOW verdict hands the token to the **exact-USDC settlement core** below (Jupiter ExactOut, mainnet dry-run). The token, its guard score, the Jupiter route and any re-route are written into the on-chain memo (`…|paywith=BONK|guard=100|jup=<in>:BONK->5.000000USDC|tier=STD` or `…|guard=BLOCK:POPPY->USDC`).
 
 **Integration points** (also served at [`/api/policy`](https://dallopay-seeker-proxy.nanna5934.workers.dev/api/policy)):
 - `GET /guard?mint=<mint>&amount_usd=<usd>`, used by the app.
@@ -53,6 +53,28 @@ On Devnet the "pay with token" leg settles in SOL. The token, its guard score an
 - Deep links: `dallopay://pay?…&paywith=<mint>` opens checkout with that token pre-selected. `dallopay://guard?mint=<mint>&amount_usd=12` opens the verdict screen.
 
 Code: [`proxy/src/guard.js`](proxy/src/guard.js) holds the pure scorer, unit-tested in [`proxy/test/guard.test.mjs`](proxy/test/guard.test.mjs). [`lib/guard.ts`](lib/guard.ts), [`components/circuit-breaker.tsx`](components/circuit-breaker.tsx) and [`app/pay.tsx`](app/pay.tsx) are the app side.
+
+### 🪪 Seeker chain core (v1.2): SGT VIP · Pay-With-Any-Token → exact USDC · Biometric gate
+
+Every payment now runs this order, all on the phone:
+
+```
+SGT VIP tier ─▶ Circuit Breaker (score ≥ 60, fail-closed) ─▶ Jupiter ExactOut → exact USDC ─▶ Android BiometricPrompt ─▶ MWA signAndSendTransactions
+```
+
+**1. Seeker Genesis Token VIP gate (real mainnet RPC).** Home → *Verify Seeker ownership* signs a server-issued SIWS message with MWA. The Worker verifies the signature (key derived from the address) and reads the wallet's Token-2022 accounts on **Solana mainnet**. An SGT counts only if its mint's `TokenGroupMember` **and** `MetadataPointer` extensions both point at the SGT group `GT22s89nU4iWFkNXj1Bw6uYhJJWDRPpShHt4Bk8f99Te`, which is the official `@solana-mobile/skr-genesis-token` rule. A verified holder gets an address-bound **VIP pass** (24 h):
+- DalloPay fee **0 %** instead of **0.5 %**. The fee is a separate on-chain leg, so the merchant always receives the exact amount.
+- **Priority settlement:** VIP transactions carry `SetComputeUnitPrice` 200,000 µlamports/CU, so they land first.
+- If the Worker's mainnet RPC is throttled (public nodes block datacenter IPs), the Worker still verifies the **signature** and answers 503. The phone then reads the SGT itself from `api.mainnet-beta.solana.com` with the same rule ([`lib/sgt.ts`](lib/sgt.ts)), and the pass records `source: device`.
+- *Look up any wallet* on Home is a read-only mainnet SGT check. It never grants VIP.
+
+**2. Pay-With-Any-Token → exact USDC settlement** ([`proxy/src/settle.js`](proxy/src/settle.js), [`lib/settle.ts`](lib/settle.ts)). When the customer pays with SOL, BONK, JUP, WIF, SKR or any SPL / Token-2022 mint that passed the Circuit Breaker:
+1. `GET /settle/quote` asks **Jupiter** (`lite-api.jup.ag/swap/v1/quote`, `swapMode=ExactOut`) how much of the token buys **exactly** the merchant's USDC plus the tier's fee.
+2. `POST /settle/build` composes **one mainnet v0 transaction** with Jupiter's address lookup tables: compute budget (VIP priority) → Jupiter swap into the payer's USDC account → create the merchant's USDC ATA → `TransferChecked` of the **exact** USDC to the merchant with a **Solana Pay reference** key appended read-only → fee leg (standard tier only) → memo.
+3. The Worker **dry-runs** that transaction on mainnet with `simulateTransaction` (`sigVerify:false`) and returns the merchant's simulated USDC delta. Measured on 2026-12-08: a 5 USDC bill paid with BONK gave **merchant +5.000000 USDC (`exact: true`)**, 150,645 CU, 1,128 bytes, route Whirlpool → Raydium CLMM. When the connected wallet holds no mainnet balance, the dry run uses a public holder of that token and says so (`simulatedAs: public_holder_dry_run`). Nothing is ever signed by the Worker.
+4. The app ships on **Devnet**, where Jupiter has no liquidity, so the signed leg settles the merchant with the **exact devnet USDC amount**, tagged with the **same Solana Pay reference**. If the wallet has no devnet USDC it falls back to SOL and says so. After payment, *Verify payment by reference* finds the transaction with `getSignaturesForAddress(reference)`, which is how a Solana Pay merchant confirms it.
+
+**3. Rug-Pull Circuit Breaker + Biometric gate.** A score under 60, a hard block, or no data is **fail-closed**: no swap is quoted, the Pay button locks and the USDC safe route is offered (above). After an ALLOW, `expo-local-authentication` shows the **Android BiometricPrompt** (fingerprint or face; the device PIN is allowed as a fallback). Only after it succeeds does Mobile Wallet Adapter open for the signature. A cancel or a failed match stops the payment before anything is signed. A device with no screen lock cannot show the prompt; the receipt then says *"no screen lock · wallet approval only"* rather than claiming a biometric check.
 
 | Home | Scan & Pay | Pay | Token Check |
 |---|---|---|---|
@@ -123,7 +145,7 @@ Code: [`lib/coingecko.ts`](lib/coingecko.ts) is the client, [`lib/safety.ts`](li
 - **Seeker Genesis Token**, following the official `seeker-genesis-token` skill:
   1. `POST /seeker/nonce`: the Worker issues the full sign-in payload. It is HMAC-signed, `chainId` is fixed to `solana:mainnet`, and it expires after 5 minutes.
   2. The app calls MWA `signIn({...payload, address})`.
-  3. `POST /seeker/verify`: the Worker checks the HMAC and the expiry. It then runs `verifySignIn` with the public key **derived from the address**, never taken from the request. Finally it calls `getSeekerGenesisTokens()` on mainnet. If the RPC fails, it returns 503 rather than "not a Seeker".
+  3. `POST /seeker/verify`: the Worker checks the HMAC and the expiry. It then runs `verifySignIn` with the public key **derived from the address**, never taken from the request. Finally it calls `getSeekerGenesisTokens()` on mainnet (`SOLANA_MAINNET_RPC_URL` first, then public fallbacks). If every RPC fails, it returns 503 rather than "not a Seeker", and the phone reads the SGT from mainnet itself ([`lib/sgt.ts`](lib/sgt.ts)). A verified holder gets the **SGT VIP** tier: 0 % fee and priority settlement.
 - **Seeker detection:** a "Seeker" chip appears when `Platform.constants` reports Solana Mobile hardware. This is only a UI hint; entitlement is decided on the server.
 - **SKR:** the live SKR price is on Home, and SKR (`SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3`) is one tap away in Token Check.
 - **Camera and NFC:** `expo-camera` scans QR codes, and `react-native-nfc-manager` reads and writes NDEF URI records. A config plugin ([`plugins/with-nfc-tap-to-pay.js`](plugins/with-nfc-tap-to-pay.js)) corrects the `android.nfc.action.NDEF_DISCOVERED` intent filter so that tapping a tag opens checkout.
