@@ -1,0 +1,6 @@
+# Still: Home
+appId: app.dallopay.seeker
+---
+- tapOn: "Home"
+- waitForAnimationToEnd:
+    timeout: 2500

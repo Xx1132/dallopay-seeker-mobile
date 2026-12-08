@@ -1,0 +1,6 @@
+# Still: Scan & Pay
+appId: app.dallopay.seeker
+---
+- tapOn: "Scan & Pay"
+- waitForAnimationToEnd:
+    timeout: 2500

@@ -1,0 +1,20 @@
+# Still for the README and the deck (not filmed): Token Check on BONK. record-demo.sh captures it with adb.
+appId: app.dallopay.seeker
+---
+- runFlow:
+    when:
+      notVisible: "Token Check"
+    commands:
+      - launchApp:
+          stopApp: false
+- tapOn: "Token Check"
+- tapOn: "SPL token mint address"
+- inputText: "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263"
+- hideKeyboard
+- tapOn: "Check token"
+- extendedWaitUntil:
+    visible: "View on GeckoTerminal"
+    timeout: 40000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000

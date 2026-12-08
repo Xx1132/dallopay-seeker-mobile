@@ -8,7 +8,7 @@
     "icon": "./assets/images/icon.png",
     "scheme": "dallopay",
     "userInterfaceStyle": "dark",
-    "backgroundColor": "#070B14",
+    "backgroundColor": "#07111F",
     "primaryColor": "#14F195",
     "ios": {
       "supportsTablet": false,
@@ -18,7 +18,7 @@
       "package": "app.dallopay.seeker",
       "versionCode": 4,
       "adaptiveIcon": {
-        "backgroundColor": "#070B14",
+        "backgroundColor": "#07111F",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -64,9 +64,9 @@
         "expo-splash-screen",
         {
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 180,
+          "imageWidth": 160,
           "resizeMode": "contain",
-          "backgroundColor": "#070B14"
+          "backgroundColor": "#07111F"
         }
       ],
       "expo-status-bar",
@@ -107,7 +107,7 @@
         "expo-notifications",
         {
           "icon": "./assets/images/notification-icon.png",
-          "color": "#14F195",
+          "color": "#3B82F6",
           "defaultChannel": "payments"
         }
       ],

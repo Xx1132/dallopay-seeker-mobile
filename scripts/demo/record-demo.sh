@@ -109,6 +109,11 @@ adb shell svc wifi enable; adb shell svc data enable; sleep 6
 note "end 08-offline"
 adb shell pkill -INT screenrecord; wait $rec 2>/dev/null; sleep 2
 adb pull /sdcard/clip.mp4 "$OUT/clips/08-offline.mp4" >/dev/null 2>&1 && note "clip 08-offline"
+# Stills for the README and the deck (not filmed), captured with adb after each step
+still() { maestro test ".maestro/demo/$1" >> "$OUT/maestro.log" 2>&1 || note "flow failed: $1"; adb exec-out screencap -p > "$OUT/shots/$2.png"; }
+still 09a-token-check.yaml 19-token-check
+still 09b-scan.yaml 20-scan
+still 09c-home.yaml 21-home
 adb shell dumpsys package app.dallopay.seeker | grep -E "versionName|versionCode" | head -2 | tee -a "$LOG"
 adb shell getprop ro.build.version.release | sed 's/^/android /' | tee -a "$LOG"
 exit 0
