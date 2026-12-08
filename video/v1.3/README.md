@@ -19,10 +19,12 @@ Nothing in the phone window is mocked: every frame there is the emulator's scree
 faster than real time where the app waits for the network or Maestro waits for the UI to settle; the
 factor is printed under the phone.
 
-This cut (2:42): [demo recording run 48121617827](https://github.com/Xx1132/dallopay-seeker-mobile/actions/runs/48121617827)
+This cut (2:48): emulator clips from [demo recording run 48121617827](https://github.com/Xx1132/dallopay-seeker-mobile/actions/runs/48121617827)
 (2026-12-08, about 17:46–17:53 UTC on the emulator clock, final v1.3.0 APK `fa938753…`): all eight scenes passed and the
 crash buffer is empty. The rug-pull pick was `CHRONOS` (`NPzguUUh…NNpump`, pool opened 17:47:15 UTC), which `/guard`
-scored 0 / 100; the app's own check tripped the Circuit Breaker on it.
+scored 0 / 100; the app's own check tripped the Circuit Breaker on it. Composed in the dallopay.com look by
+[film run 48129889153](https://github.com/Xx1132/dallopay-seeker-mobile/actions/runs/48129889153); the title's background is
+the dallopay.com home hero captured from the live site on 2026-12-09.
 
 How two scenes are set up:
 

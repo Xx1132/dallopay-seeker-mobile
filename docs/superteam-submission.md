@@ -7,7 +7,8 @@ Copy each block into the matching field of the Superteam Earn form.
 | | |
 |---|---|
 | **APK (direct download, v1.3.0)** | https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.3.0/dallopay-seeker.apk (launch smoke-tested on an Android 14 emulator before release; [APK key scan](https://github.com/Xx1132/dallopay-seeker-mobile/blob/main/docs/apk-scan-v1.3.0.txt)) |
-| **Demo video v1.3 (real Android 14 emulator, under 3 min)** | https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.3.0/demo-video.mp4 (also `docs/demo-video.mp4`, subtitles `docs/demo-video.srt`) |
+| **Deck (10 slides)** | https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.3.0/dallopay-seeker-v1.3-deck.pdf (also `docs/deck/`) |
+| **Demo video v1.3 (real Android 14 emulator, 2:48)** | https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.3.0/demo-video.mp4 (also `docs/demo-video.mp4`, subtitles `docs/demo-video.srt`) |
 | **dApp Store package** | https://github.com/Xx1132/dallopay-seeker-mobile/tree/main/publishing |
 | **Privacy Policy / Terms** | https://github.com/Xx1132/dallopay-seeker-mobile/blob/main/docs/privacy-policy.md · https://github.com/Xx1132/dallopay-seeker-mobile/blob/main/docs/terms.md |
 | **Release page** | https://github.com/Xx1132/dallopay-seeker-mobile/releases/latest |

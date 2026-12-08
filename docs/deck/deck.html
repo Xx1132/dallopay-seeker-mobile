@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DalloPay Seeker v1.3 · Deck</title>
+<!-- The dallopay.com look: the site's field texture and block surface, the DalloPay logo, Pretendard (../../brand). -->
+<link rel="stylesheet" href="../../brand/dallopay-field.css">
+<style>
+@font-face{font-family:Pretendard;src:url('../../brand/pretendard-variable-1.3.9.woff2') format('woff2');font-weight:100 900}
+@page{size:1920px 1080px;margin:0}
+*{box-sizing:border-box}
+html,body{margin:0;background:#061d3f}
+body{font-family:Pretendard,sans-serif;color:#f4f7fb;letter-spacing:-.016em;-webkit-font-smoothing:antialiased}
+.slide{position:relative;width:1920px;height:1080px;overflow:hidden;page-break-after:always;break-after:page;background:var(--dp-field)}
+.slide:last-child{page-break-after:auto;break-after:auto}
+.top{position:absolute;left:120px;right:120px;top:48px;display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:14px;font-size:28px;font-weight:750;letter-spacing:-.04em}
+.brand img{width:44px;height:44px;border-radius:12px}
+.page{font:650 17px/1 ui-sans-serif,system-ui,sans-serif;letter-spacing:.09em;color:#7f8fb0}
+.label{font:650 19px/1.3 ui-sans-serif,system-ui,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:#85b0ff}
+h1{font-weight:500;font-size:84px;line-height:1.04;letter-spacing:-.03em;margin:22px 0 30px}
+h2{font-weight:500;font-size:64px;line-height:1.06;letter-spacing:-.03em;margin:20px 0 28px}
+h3{font-weight:600;font-size:30px;letter-spacing:-.025em;margin:0 0 12px}
+p{font-size:27px;line-height:1.5;color:#c3cfe4;margin:0 0 16px}
+.small{font-size:22px;line-height:1.5;color:#9fb0cf}
+.content{position:absolute;left:120px;right:120px;top:150px;bottom:110px}
+.foot{position:absolute;left:120px;right:120px;bottom:42px;display:flex;justify-content:space-between;font-size:18px;color:#7f8fb0}
+.foot b{font-weight:600;color:#a9bbdc}
+.block{background:var(--dp-block);border:1px solid rgba(214,228,255,.12);border-radius:24px;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 30px 80px rgba(2,10,24,.4)}
+.card{padding:34px 36px}
+.grid{display:grid;gap:22px}
+.pill{display:inline-flex;align-items:center;height:54px;padding:0 26px;border-radius:999px;font-size:21px;font-weight:600;letter-spacing:-.02em}
+.pill.ivory{background:#f4f1e8;color:#0b1830}
+.pill.quiet{background:rgba(214,228,255,.08);border:1px solid rgba(214,228,255,.14);color:#eef4ff}
+.pill.blue{background:#2563eb;color:#fff}
+.phone{position:relative;border-radius:46px;padding:16px;background:var(--dp-block);border:1px solid rgba(214,228,255,.12);box-shadow:0 40px 100px rgba(2,10,24,.55)}
+.phone img{display:block;border-radius:32px;width:100%}
+.tag{display:inline-block;font:650 15px/1 ui-sans-serif,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:9px 13px;border-radius:999px;background:rgba(133,176,255,.12);color:#9cc5ff;margin-bottom:16px}
+.tag.ok{background:rgba(52,211,153,.13);color:#6ee7b7}.tag.bad{background:rgba(248,113,113,.14);color:#fca5a5}
+table{border-collapse:collapse;width:100%;font-size:22px}
+td{padding:15px 0;border-top:1px solid rgba(214,228,255,.1);color:#c3cfe4;vertical-align:top}
+td:first-child{color:#f4f7fb;font-weight:600;padding-right:28px}
+td.code{font-family:ui-monospace,Consolas,monospace;font-size:19px;color:#9cc5ff;padding-right:28px}
+.num{font-size:64px;font-weight:600;letter-spacing:-.04em;color:#f4f7fb;line-height:1}
+.glow{position:absolute;border-radius:50%;background:radial-gradient(circle,rgba(59,130,246,.30),rgba(59,130,246,0) 68%)}
+</style>
+</head>
+<body>
+
+<!-- 1 · Cover -->
+<section class="slide">
+  <div class="top"><div class="brand"><img src="../../brand/dallopay-logo.svg" alt="">DalloPay</div><div class="page">SEEKER · v1.3.0</div></div>
+  <div class="glow" style="left:1180px;top:80px;width:760px;height:760px"></div>
+  <div style="position:absolute;left:120px;top:210px;width:980px">
+    <div class="label">Solana Mobile · Seeker · CoinGecko API</div>
+    <h1 style="font-size:116px;line-height:1.0">Scan. Check.<br>Tap to pay.</h1>
+    <p style="font-size:31px;max-width:900px">DalloPay Seeker takes a crypto payment through its last mile on the phone: a price in won or dollars, a live CoinGecko quote, a rug-pull check, and a Mobile Wallet Adapter signature.</p>
+    <div style="display:flex;gap:16px;margin-top:34px">
+      <span class="pill ivory">v1.3.0 release APK</span>
+      <span class="pill quiet">2:48 demo on a real Android 14 emulator</span>
+    </div>
+  </div>
+  <div class="phone" style="position:absolute;left:1340px;top:120px;width:390px"><img src="img/01-connect.jpg" alt=""></div>
+  <div class="foot"><span>github.com/Xx1132/dallopay-seeker-mobile</span><span>Data: <b>Powered by CoinGecko API</b></span></div>
+</section>
+
+<!-- 2 · Problem -->
+<section class="slide">
+  <div class="top"><div class="brand"><img src="../../brand/dallopay-logo.svg" alt="">DalloPay</div><div class="page">02</div></div>
+  <div class="content">
+    <div class="label">The problem</div>
+    <h2>Paying with crypto at a counter<br>breaks in five places.</h2>
+    <div class="grid" style="grid-template-columns:repeat(5,1fr);margin-top:46px">
+      <div class="block card"><div class="num">₩</div><h3 style="margin-top:22px">Prices are in won</h3><p class="small">The bill is ₩12,000, the wallet holds SOL or a memecoin.</p></div>
+      <div class="block card"><div class="num">0</div><h3 style="margin-top:22px">Fresh tokens rug</h3><p class="small">A coin launched minutes ago can be worth nothing by the time it settles.</p></div>
+      <div class="block card"><div class="num">44</div><h3 style="margin-top:22px">Addresses are unreadable</h3><p class="small">44 characters to check by eye, when the merchant has a <b>.skr</b> name.</p></div>
+      <div class="block card"><div class="num">MWA</div><h3 style="margin-top:22px">Wallets fail quietly</h3><p class="small">No wallet, a cancelled approval or a timeout ends in a crash or nothing.</p></div>
+      <div class="block card"><div class="num">4G</div><h3 style="margin-top:22px">Networks drop</h3><p class="small">A stale price signed offline is a wrong payment.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span>DalloPay Seeker v1.3</span><span>Data: <b>Powered by CoinGecko API</b></span></div>
+</section>
+
+<!-- 3 · Product -->
+<section class="slide">
+  <div class="top"><div class="brand"><img src="../../brand/dallopay-logo.svg" alt="">DalloPay</div><div class="page">03</div></div>
+  <div class="content" style="display:grid;grid-template-columns:620px 1fr;gap:70px;align-items:center">
+    <div>
+      <div class="label">The product</div>
+      <h2>One app for the<br>customer and the<br>merchant.</h2>
+      <p>Scan a QR, tap an NFC sticker or type a <b>.skr</b> name. DalloPay converts the fiat price at the live CoinGecko rate, checks the token, and hands one transaction to the wallet.</p>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:34px">
+      <div><div class="tag">1 · Scan</div><div class="phone"><img src="img/scan.jpg" alt=""></div></div>
+      <div><div class="tag">2 · Check</div><div class="phone"><img src="img/03-notification.jpg" alt=""></div></div>
+      <div><div class="tag">3 · Tap to pay</div><div class="phone"><img src="img/06-nfc.jpg" alt=""></div></div>
+    </div>
+  </div>
+  <div class="foot"><span>Screens: v1.3.0 release APK, Android 14 emulator</span><span>Data: <b>Powered by CoinGecko API</b></span></div>
+</section>
+
+<!-- 4 · Circuit breaker -->
+<section class="slide">
+  <div class="top"><div class="brand"><img src="../../brand/dallopay-logo.svg" alt="">DalloPay</div><div class="page">04</div></div>
+  <div class="content" style="display:grid;grid-template-columns:1fr 360px;gap:80px;align-items:center">
+    <div>
+      <div class="label">Pay-With-Anything · Rug-Pull Circuit Breaker</div>
+      <h2>Pay with any token,<br>unless it is about to rug.</h2>
+      <table>
+        <tr><td>Liquidity and this bill's slippage</td><td>thin pools −15 / −35, slippage over 5 % blocks</td></tr>
+        <tr><td>1 h and 24 h moves</td><td>pump-and-dump −35, a 40 % crash blocks</td></tr>
+        <tr><td>Pool age, sell flow</td><td>under 72 h −15, over 70 % sells −10</td></tr>
+        <tr><td>Mint / freeze authority, honeypot</td><td>−25 / −20, a honeypot blocks</td></tr>
+        <tr><td>Holders, GT score, CoinGecko listing</td><td>up to −35, listed +10</td></tr>
+      </table>
+      <p class="small" style="margin-top:22px">Under 60, a hard rule or missing data → <b style="color:#fca5a5">blocked, fail-closed</b>, before the wallet opens, with a one-tap USDC or SOL route. Scored server-side on CoinGecko on-chain data.</p>
+    </div>
+    <div><div class="tag bad">Live: CHRONOS, 0 / 100, blocked</div><div class="phone"><img src="img/04-rugpull.jpg" alt=""></div></div>
+  </div>
+  <div class="foot"><span>Token picked from CoinGecko new_pools minutes after launch (2026-12-08 recording)</span><span>Data: <b>Powered by CoinGecko API</b></span></div>
+</section>
+
+<!-- 5 · CoinGecko API -->
+<section class="slide">
+  <div class="top"><div class="brand"><img src="../../brand/dallopay-logo.svg" alt="">DalloPay</div><div class="page">05</div></div>
+  <div class="content" style="display:grid;grid-template-columns:1fr 560px;gap:70px">
+    <div>
+      <div class="label">How the CoinGecko API is used</div>
+      <h2>Seven endpoints,<br>one key that never ships.</h2>
+      <table>
+        <tr><td class="code">/simple/price</td><td>KRW / USD ↔ SOL, USDC, SKR quotes, 30 s lock</td></tr>
+        <tr><td class="code">/onchain/…/tokens/{mint}/info</td><td>authorities, honeypot, holders, GT score</td></tr>
+        <tr><td class="code">/onchain/…/tokens/{mint}/pools</td><td>reserves, moves, buys vs sells, slippage</td></tr>
+        <tr><td class="code">/onchain/…/tokens/{mint}/top_holders</td><td>top-10 share</td></tr>
+        <tr><td class="code">/onchain/…/tokens/{mint}</td><td>price, market cap</td></tr>
+        <tr><td class="code">/onchain/simple/…/token_price</td><td>USD price of any SPL token</td></tr>
+        <tr><td class="code">/onchain/networks/solana/new_pools</td><td>the newest launch, for the breaker</td></tr>
+      </table>
+    </div>
+    <div class="block card" style="align-self:center">
+      <div class="tag ok">APK string scan · clean</div>
+      <h3>The key lives only in a Cloudflare Worker.</h3>
+      <p class="small">Every call goes through the proxy. After each build, all 1,509 files in the release APK are searched for CoinGecko key patterns and API hosts: 6 of 6 patterns clean, in CI and again on a second machine.</p>
+      <p class="small" style="margin:0">Every screen that shows CoinGecko data says <b>Powered by CoinGecko API</b>.</p>
+    </div>
+  </div>
+  <div class="foot"><span>docs/apk-scan-v1.3.0.txt</span><span>Data: <b>Powered by CoinGecko API</b></span></div>
+</section>
+
+<!-- 6 · .skr + NFC -->
+<section class="slide">
+  <div class="top"><div class="brand"><img src="../../brand/dallopay-logo.svg" alt="">DalloPay</div><div class="page">06</div></div>
+  <div class="content" style="display:grid;grid-template-columns:1fr 360px 360px;gap:50px;align-items:center">
+    <div>
+      <div class="label">Seeker-native</div>
+      <h2>Pay a name.<br>Tap a sticker.</h2>
+      <p><b>.skr</b> and every AllDomains TLD resolve on Solana mainnet with the same derivation as <span style="color:#9cc5ff">@onsol/tldparser</span> (and <b>.sol</b> through SNS). The address is shown before review and resolved again before signing.</p>
+      <p>A merchant writes the request to an NFC sticker; a tap cold-starts DalloPay straight into checkout.</p>
+    </div>
+    <div><div class="tag">lorena.skr · AllDomains</div><div class="phone"><img src="img/05-skr.jpg" alt=""></div></div>
+    <div><div class="tag">NFC tag → checkout</div><div class="phone"><img src="img/06-nfc.jpg" alt=""></div></div>
+  </div>
+  <div class="foot"><span>Emulator NFC: the NDEF_DISCOVERED intent Android sends on a tap, delivered with adb</span><span>Data: <b>Powered by CoinGecko API</b></span></div>
+</section>
+
+<!-- 7 · Phone-only -->
+<section class="slide">
+  <div class="top"><div class="brand"><img src="../../brand/dallopay-logo.svg" alt="">DalloPay</div><div class="page">07</div></div>
+  <div class="content" style="display:grid;grid-template-columns:1fr 360px 360px;gap:50px;align-items:center">
+    <div>
+      <div class="label">Phone-only</div>
+      <h2>Things only a phone<br>at the counter does.</h2>
+      <div class="grid" style="grid-template-columns:1fr 1fr;gap:18px;margin-top:10px">
+        <div class="block card" style="padding:26px"><h3>MWA Connect & Sign</h3><p class="small" style="margin:0">Checks for a wallet first; every failure explained.</p></div>
+        <div class="block card" style="padding:26px"><h3>Local notifications</h3><p class="small" style="margin:0">Payment, POS and target-rate alerts, no push server.</p></div>
+        <div class="block card" style="padding:26px"><h3>POS wait</h3><p class="small" style="margin:0">Watches the Solana Pay reference: chime and haptic.</p></div>
+        <div class="block card" style="padding:26px"><h3>Offline banner</h3><p class="small" style="margin:0">Quotes pause, Pay is off: no stale price is signed.</p></div>
+      </div>
+    </div>
+    <div><div class="tag">Merchant QR · POS waiting</div><div class="phone"><img src="img/07-merchant.jpg" alt=""></div></div>
+    <div><div class="tag">Wi-Fi and data off</div><div class="phone"><img src="img/18-offline.jpg" alt=""></div></div>
+  </div>
+  <div class="foot"><span>DalloPay Seeker v1.3</span><span>Data: <b>Powered by CoinGecko API</b></span></div>
+</section>
+
+<!-- 8 · Zero crash -->
+<section class="slide">
+  <div class="top"><div class="brand"><img src="../../brand/dallopay-logo.svg" alt="">DalloPay</div><div class="page">08</div></div>
+  <div class="content">
+    <div class="label">Zero-crash release</div>
+    <h2>The emulator found four bugs.<br>All four are fixed in v1.3.0.</h2>
+    <div class="grid" style="grid-template-columns:repeat(4,1fr);margin-top:40px">
+      <div class="block card"><div class="tag bad">Start-up crash</div><p class="small" style="margin:0">R8 stripped WorkManager's database constructor. Keep rules; the release now waits for a launch check on an Android 14 emulator.</p></div>
+      <div class="block card"><div class="tag bad">Reopen crash</div><p class="small" style="margin:0">After a wallet connected, every cold start failed: the restored account address was a string. Fixed, with a regression test.</p></div>
+      <div class="block card"><div class="tag bad">Dead close button</div><p class="small" style="margin:0">After a link cold start, checkout's ✕ had nowhere to go back to. It now goes home.</p></div>
+      <div class="block card"><div class="tag bad">Stale reference</div><p class="small" style="margin:0">A second link kept the previous order's Solana Pay reference, so a POS could miss the payment. Checkout remounts per request.</p></div>
+    </div>
+    <div style="display:flex;gap:16px;margin-top:40px">
+      <span class="pill quiet">8 / 8 demo scenes pass</span><span class="pill quiet">crash buffer empty</span><span class="pill quiet">APK key scan clean</span><span class="pill quiet">tsc · lint · tests pass</span>
+    </div>
+  </div>
+  <div class="foot"><span>docs/apk-scan-v1.3.0.txt · build history of the v1.3.0 tag</span><span>Data: <b>Powered by CoinGecko API</b></span></div>
+</section>
+
+<!-- 9 · Built since 1 Dec + next -->
+<section class="slide">
+  <div class="top"><div class="brand"><img src="../../brand/dallopay-logo.svg" alt="">DalloPay</div><div class="page">09</div></div>
+  <div class="content" style="display:grid;grid-template-columns:1fr 1fr;gap:60px">
+    <div>
+      <div class="label">Built from 1 December</div>
+      <h2>Four releases,<br>one native app.</h2>
+      <table>
+        <tr><td>v1.0</td><td>QR + NFC tap-to-pay in KRW / USD, live quote, token check, MWA on Devnet, SIWS + SGT</td></tr>
+        <tr><td>v1.1</td><td>Pay-With-Anything + fail-closed Circuit Breaker</td></tr>
+        <tr><td>v1.2</td><td>SGT VIP, Jupiter ExactOut to exact USDC (mainnet dry-run), Solana Pay reference, biometric gate</td></tr>
+        <tr><td>v1.3</td><td>.skr / .sol names, notifications, POS sounds, offline banner, Connect & Sign, dApp Store package</td></tr>
+      </table>
+      <p class="small" style="margin-top:20px">dallopay.com (the web payment rail) existed before; this Android app was built in December.</p>
+    </div>
+    <div>
+      <div class="label">What is honest to say today</div>
+      <h2 style="font-size:52px">Next steps.</h2>
+      <div class="grid" style="gap:16px">
+        <div class="block card" style="padding:24px 28px"><h3>Devnet payments</h3><p class="small" style="margin:0">Payments sign on Devnet; the Jupiter swap is a mainnet dry-run. The Devnet faucet is closed, so the demo signs a message instead.</p></div>
+        <div class="block card" style="padding:24px 28px"><h3>Solana dApp Store</h3><p class="small" style="margin:0">Listing, icon, banner, screenshots and policies are ready in <span style="color:#9cc5ff">publishing/</span>; the release key and publisher KYC come next.</p></div>
+        <div class="block card" style="padding:24px 28px"><h3>On a real Seeker</h3><p class="small" style="margin:0">Recorded on an emulator: the camera QR and a physical NFC tap are next on hardware.</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>README · "What was built from 1 Dec onwards"</span><span>Data: <b>Powered by CoinGecko API</b></span></div>
+</section>
+
+<!-- 10 · Close -->
+<section class="slide">
+  <div class="top"><div class="brand"><img src="../../brand/dallopay-logo.svg" alt="">DalloPay</div><div class="page">10</div></div>
+  <div class="glow" style="left:1130px;top:200px;width:620px;height:620px"></div>
+  <img src="../../brand/dallopay-logo.svg" alt="" style="position:absolute;left:1250px;top:320px;width:380px;height:380px;border-radius:86px;box-shadow:0 40px 120px rgba(2,10,24,.6),0 0 0 1px rgba(214,228,255,.12)">
+  <div style="position:absolute;left:120px;top:230px;width:1000px">
+    <div class="label">DalloPay Seeker · v1.3.0</div>
+    <h1 style="font-size:110px;line-height:1.0">Crypto.<br>Closer.</h1>
+    <p>Install the v1.3.0 APK, open the demo, or read the code.</p>
+    <div style="display:flex;gap:16px;margin-top:30px;flex-wrap:wrap">
+      <span class="pill ivory">github.com/Xx1132/dallopay-seeker-mobile/releases</span>
+      <span class="pill quiet">dallopay.com</span>
+    </div>
+  </div>
+  <div class="foot"><span>Built for Seeker</span><span>Data: <b>Powered by CoinGecko API</b> · coingecko.com/en/api</span></div>
+</section>
+
+</body>
+</html>
