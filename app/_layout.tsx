@@ -10,6 +10,8 @@ export default function RootLayout() {
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg } }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="pay" options={{ animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="guard" options={{ animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="settings" />
       </Stack>
       <StatusBar style="light" />
     </AppProviders>

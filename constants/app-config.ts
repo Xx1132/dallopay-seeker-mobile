@@ -37,3 +37,11 @@ export const SAMPLE_TOKENS = [
   { label: 'WIF', mint: 'EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm' },
   { label: 'USDC', mint: MAINNET_USDC_MINT },
 ]
+
+/** Pay-With-Anything quick picks (mainnet mints; each is checked by the Rug-Pull Circuit Breaker). */
+export const PAY_WITH_TOKENS = [
+  { label: 'BONK', mint: 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263' },
+  { label: 'WIF', mint: 'EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm' },
+  { label: 'SKR', mint: SKR_MINT },
+  { label: 'JUP', mint: 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN' },
+]

@@ -44,7 +44,7 @@ jobs:
           unzip -p "$APK" assets/index.android.bundle | grep -c "x-cg-pro-api-key" && exit 1 || echo "OK: no CoinGecko key header in APK bundle"
           ls -la "$APK"
           cp "$APK" dallopay-seeker-${{ github.ref_name }}.apk
-          cp "$APK" dallopay-seeker-v1.0.0.apk
+          cp "$APK" dallopay-seeker.apk
 
       - uses: actions/upload-artifact@v4
         with:
@@ -60,7 +60,9 @@ jobs:
           name: DalloPay Seeker ${{ github.ref_name }}
           body: |
             Release APK for the Solana Mobile × CoinGecko Seeker Mobile Apps track (built 2026-12 from this repo by GitHub Actions).
-            Install: `adb install dallopay-seeker-v1.0.0.apk` — test with the MWA fakewallet on Devnet. See README.
+            Install: `adb install dallopay-seeker.apk` — test with the MWA fakewallet on Devnet. See README.
+            New in this build: Pay-With-Anything + Rug-Pull Circuit Breaker (fail-closed, score >= 60, USDC safe route), Settings & About with CoinGecko attribution.
           files: |
-            dallopay-seeker-v1.0.0.apk
+            dallopay-seeker.apk
+            dallopay-seeker-${{ github.ref_name }}.apk
             build-release.log

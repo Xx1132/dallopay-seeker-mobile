@@ -7,6 +7,10 @@
  * Routes
  *   GET  /health                         -> proxy + upstream CoinGecko /ping status
  *   GET  /cg/<allow-listed path>?query   -> forwarded to CoinGecko with the key attached, edge-cached
+ *   GET  /guard?mint=&amount_usd=        -> Rug-Pull Circuit Breaker: ALLOW (score >= 60) or BLOCK + USDC route
+ *   GET  /api/risk?network=solana&token_address=&amount_usd=   (dallopay-coingecko-agent compatible)
+ *   POST /api/guard {network, token_address, amount_usd, recipient?} (dallopay-coingecko-agent compatible)
+ *   GET  /api/policy                     -> thresholds, data source, integration points
  *   POST /seeker/nonce                   -> issues a server-pinned SIWS payload (HMAC-signed, 5 min TTL)
  *   POST /seeker/verify                  -> verifies the SIWS signature, then checks the wallet for a
  *                                           Seeker Genesis Token on mainnet
@@ -14,6 +18,7 @@
 import { getSeekerGenesisTokens } from '@solana-mobile/skr-genesis-token'
 import { address as toAddress, createSolanaRpc, getBase58Encoder } from '@solana/kit'
 import { verifySignIn } from '@solana/wallet-standard-util'
+import { GUARD_POLICY, assessToken, snapshotFrom } from './guard.js'
 
 const ALLOWED = [
   // Simple Price — fiat <-> SOL/USDC conversion
@@ -26,6 +31,7 @@ const ALLOWED = [
   { re: /^onchain\/networks\/solana\/tokens\/[1-9A-HJ-NP-Za-km-z]{32,44}\/pools$/, ttl: 60 },
   { re: /^onchain\/networks\/solana\/tokens\/[1-9A-HJ-NP-Za-km-z]{32,44}\/top_holders$/, ttl: 300 },
   { re: /^onchain\/networks\/solana\/trending_pools$/, ttl: 120 },
+  { re: /^onchain\/networks\/solana\/new_pools$/, ttl: 60 },
   { re: /^search\/trending$/, ttl: 300 },
 ]
 
@@ -76,10 +82,23 @@ export default {
     if (request.method === 'OPTIONS') return cors(new Response(null, { status: 204 }))
 
     try {
-      if (url.pathname === '/' || url.pathname === '/health') return cors(await health(env))
+      if (url.pathname === '/' || url.pathname === '/health') return cors(await health(env, url.searchParams.get('deep') === '1'))
       if (url.pathname.startsWith('/cg/') && request.method === 'GET') {
         return cors(await proxyCoinGecko(url, env, ctx))
       }
+      if (url.pathname === '/guard' && request.method === 'GET') {
+        return cors(await guardRoute(env, ctx, url.searchParams.get('mint'), url.searchParams.get('amount_usd'), url.searchParams.get('network')))
+      }
+      if (url.pathname === '/api/risk' && request.method === 'GET') {
+        const q = url.searchParams
+        return cors(await guardRoute(env, ctx, q.get('token_address'), q.get('amount_usd'), q.get('network')))
+      }
+      if (url.pathname === '/api/guard' && request.method === 'POST') {
+        const b = await request.json().catch(() => null)
+        if (!b) return cors(json({ error: 'bad_json' }, 400))
+        return cors(await guardRoute(env, ctx, b.token_address ?? b.mint, b.amount_usd, b.network, b.recipient))
+      }
+      if (url.pathname === '/api/policy') return cors(policy(env))
       if (url.pathname === '/seeker/nonce' && request.method === 'POST') return cors(await issueNonce(env))
       if (url.pathname === '/seeker/verify' && request.method === 'POST') {
         return cors(await verifySeeker(request, env))
@@ -91,26 +110,46 @@ export default {
   },
 }
 
-function cgBase(env) {
-  // Analyst/Pro keys use pro-api; a Demo key can be used by setting COINGECKO_TIER=demo
-  return env.COINGECKO_TIER === 'demo'
-    ? { base: 'https://api.coingecko.com/api/v3', header: 'x-cg-demo-api-key' }
-    : { base: 'https://pro-api.coingecko.com/api/v3', header: 'x-cg-pro-api-key' }
+// CoinGecko Analyst (Pro) API only. There is no Demo-key fallback: a missing or rejected key
+// fails closed (503 / BLOCK), it never silently downgrades to a different plan.
+const CG_BASE = 'https://pro-api.coingecko.com/api/v3'
+const CG_HEADER = 'x-cg-pro-api-key'
+
+/** Probe every mainnet RPC in the chain with getSlot. Reports the host only: URLs may carry API keys. */
+async function probeRpcs(env) {
+  return Promise.all(
+    mainnetRpcChain(env).map(async (endpoint, i) => {
+      const t = Date.now()
+      const host = new URL(endpoint).host
+      try {
+        const r = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getSlot' }),
+          signal: AbortSignal.timeout(5000),
+        })
+        const b = await r.json().catch(() => null)
+        return { order: i + 1, host, custom: i < String(env.SOLANA_MAINNET_RPC_URL || '').split(',').filter((x) => x.trim()).length, status: r.status, ok: r.ok && typeof b?.result === 'number', slot: b?.result, ms: Date.now() - t }
+      } catch (e) {
+        return { order: i + 1, host, status: 'error', ok: false, error: String(e?.name ?? e), ms: Date.now() - t }
+      }
+    }),
+  )
 }
 
-async function health(env) {
+async function health(env, deep = false) {
   const started = Date.now()
-  const { base, header } = cgBase(env)
   let upstream = { ok: false }
   if (env.COINGECKO_API_KEY) {
-    const r = await fetch(`${base}/ping`, { headers: { [header]: env.COINGECKO_API_KEY, accept: 'application/json' } })
+    const r = await fetch(`${CG_BASE}/ping`, { headers: { [CG_HEADER]: env.COINGECKO_API_KEY, accept: 'application/json' } })
     upstream = { ok: r.ok, status: r.status, body: r.ok ? await r.json() : undefined }
   }
   return json({
     service: 'dallopay-seeker-proxy',
     ok: true,
-    coingecko: { keyConfigured: Boolean(env.COINGECKO_API_KEY), tier: env.COINGECKO_TIER || 'pro', ...upstream },
-    seekerVerifier: { mainnetRpc: Boolean(env.SOLANA_MAINNET_RPC_URL) ? 'custom' : 'public' },
+    coingecko: { keyConfigured: Boolean(env.COINGECKO_API_KEY), plan: 'analyst', base: CG_BASE, demoFallback: false, ...upstream },
+    seekerVerifier: { mainnetRpc: env.SOLANA_MAINNET_RPC_URL ? 'custom' : 'public', rpcCount: mainnetRpcChain(env).length, ...(deep ? { rpcs: await probeRpcs(env) } : {}) },
+    circuitBreaker: { minScore: GUARD_POLICY.minScore, failClosed: true, agent: env.GUARD_AGENT_URL ? 'linked' : 'off' },
     latencyMs: Date.now() - started,
     time: new Date().toISOString(),
   })
@@ -121,40 +160,129 @@ async function proxyCoinGecko(url, env, ctx) {
   const rule = ALLOWED.find((r) => r.re.test(path))
   if (!rule) return json({ error: 'path_not_allowed', path }, 403)
   if (!env.COINGECKO_API_KEY) return json({ error: 'proxy_key_missing' }, 503)
-
   const params = new URLSearchParams()
   for (const [k, v] of url.searchParams) {
     if (ALLOWED_QUERY.has(k) && v.length < 300) params.set(k, v)
   }
-  params.sort()
-  const qs = params.toString()
-  const { base, header } = cgBase(env)
-  const upstreamUrl = `${base}/${path}${qs ? `?${qs}` : ''}`
-
-  const cache = caches.default
-  const cacheKey = new Request(`https://cache.dallopay.local/${path}?${qs}`)
-  const hit = await cache.match(cacheKey)
-  if (hit) {
-    const r = new Response(hit.body, hit)
-    r.headers.set('x-dallopay-cache', 'HIT')
-    return r
-  }
-
-  const upstream = await fetch(upstreamUrl, {
-    headers: { [header]: env.COINGECKO_API_KEY, accept: 'application/json' },
-  })
-  const body = await upstream.text()
-  const res = new Response(body, {
-    status: upstream.status,
+  const { status, body, cache } = await cgCached(env, ctx, path, params, rule.ttl)
+  return new Response(body, {
+    status,
     headers: {
       'content-type': 'application/json; charset=utf-8',
       'cache-control': `public, max-age=${rule.ttl}`,
-      'x-dallopay-cache': 'MISS',
+      'x-dallopay-cache': cache,
       'x-powered-by': 'CoinGecko API (https://www.coingecko.com/en/api)',
     },
   })
-  if (upstream.ok) ctx.waitUntil(cache.put(cacheKey, res.clone()))
-  return res
+}
+
+/** One CoinGecko call with the key attached, edge-cached for `ttl` seconds on success. */
+async function cgCached(env, ctx, path, params = new URLSearchParams(), ttl = 30) {
+  params.sort()
+  const qs = params.toString()
+  const cache = caches.default
+  const cacheKey = new Request(`https://cache.dallopay.local/${path}?${qs}`)
+  const hit = await cache.match(cacheKey)
+  if (hit) return { status: hit.status, body: await hit.text(), cache: 'HIT' }
+  const upstream = await fetch(`${CG_BASE}/${path}${qs ? `?${qs}` : ''}`, {
+    headers: { [CG_HEADER]: env.COINGECKO_API_KEY, accept: 'application/json' },
+    signal: AbortSignal.timeout(6000),
+  })
+  const body = await upstream.text()
+  if (upstream.ok) {
+    const stored = new Response(body, { headers: { 'content-type': 'application/json', 'cache-control': `public, max-age=${ttl}` } })
+    ctx.waitUntil(cache.put(cacheKey, stored))
+  }
+  return { status: upstream.status, body, cache: 'MISS' }
+}
+
+/* ---------------- Rug-Pull Circuit Breaker ---------------- */
+
+const SOLANA_MINT = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/
+
+async function guardRoute(env, ctx, mint, amountRaw, network = 'solana', recipient) {
+  const started = Date.now()
+  if ((network ?? 'solana').toLowerCase() !== 'solana') return json({ error: 'unsupported_network', detail: 'This guard covers Solana SPL tokens.' }, 400)
+  if (!mint || !SOLANA_MINT.test(mint)) return json({ error: 'invalid_token_address' }, 400)
+  const amountUsd = Math.round(Number(amountRaw ?? 100) * 100) / 100
+  if (!Number.isFinite(amountUsd) || amountUsd <= 0 || amountUsd > 1_000_000) return json({ error: 'invalid_amount' }, 400)
+
+  let decision
+  let sources = []
+  if (!env.COINGECKO_API_KEY) {
+    decision = assessToken(null, amountUsd)
+    sources = [{ endpoint: 'coingecko', status: 'proxy_key_missing' }]
+  } else {
+    const base = `onchain/networks/solana/tokens/${mint}`
+    const calls = [
+      ['market', base, 30],
+      ['info', `${base}/info`, 300],
+      ['pools', `${base}/pools`, 60],
+      ['holders', `${base}/top_holders`, 300], // Analyst endpoint
+    ]
+    const settled = await Promise.allSettled(calls.map(([, path, ttl]) => cgCached(env, ctx, path, new URLSearchParams(path.endsWith('top_holders') ? { holders: '10' } : {}), ttl)))
+    const raw = {}
+    settled.forEach((r, i) => {
+      const [key, path] = calls[i]
+      const status = r.status === 'fulfilled' ? r.value.status : 'error'
+      sources.push({ endpoint: `/${path.replace(mint, '{mint}')}`, status, cache: r.status === 'fulfilled' ? r.value.cache : undefined })
+      if (r.status === 'fulfilled' && r.value.status === 200) {
+        try {
+          raw[key] = JSON.parse(r.value.body)
+        } catch {}
+      }
+    })
+    // Fail-closed: market + pools are required; info/holders only sharpen the score.
+    decision = assessToken(raw.market && raw.pools ? snapshotFrom({ mint, ...raw }) : null, amountUsd)
+  }
+
+  // Optional second opinion from dallopay-coingecko-agent (GUARD_AGENT_URL). Either side can block.
+  let agent = null
+  if (env.GUARD_AGENT_URL) {
+    try {
+      const u = new URL('/api/risk', env.GUARD_AGENT_URL)
+      u.search = new URLSearchParams({ network: 'solana', token_address: mint, amount_usd: String(amountUsd) }).toString()
+      const r = await fetch(u, { signal: AbortSignal.timeout(1500), headers: { accept: 'application/json' } })
+      const a = await r.json()
+      agent = { verdict: a.verdict, safety_score: a.safety_score, blocks: a.blocks ?? [] }
+      if (a.verdict === 'BLOCK' && decision.verdict === 'ALLOW') {
+        decision.verdict = 'BLOCK'
+        decision.blocks = [{ code: 'AGENT_BLOCK', detail: `dallopay-coingecko-agent blocked it (score ${a.safety_score}).` }, ...(a.blocks ?? [])]
+        decision.safeRoute = { asset: GUARD_POLICY.safeRoute.asset, mint: GUARD_POLICY.safeRoute.mint, devnetMint: GUARD_POLICY.safeRoute.devnetMint, amount: amountUsd, message: `Pay $${amountUsd} in USDC instead.` }
+        decision.tokenAmount = null
+      }
+    } catch (e) {
+      agent = { error: String(e?.message ?? e) }
+    }
+  }
+
+  return json({
+    agent: 'dallopay-seeker-circuit-breaker',
+    ...decision,
+    payment: { network: 'solana', token_address: mint, amount_usd: amountUsd, recipient: recipient ?? null },
+    deeplink: `dallopay://guard?mint=${mint}&amount_usd=${amountUsd}`,
+    secondOpinion: agent,
+    data: { provider: 'CoinGecko API', attribution: 'Powered by CoinGecko API — https://www.coingecko.com/en/api', plan: 'analyst', sources },
+    latencyMs: Date.now() - started,
+    decidedAt: new Date().toISOString(),
+  })
+}
+
+function policy(env) {
+  return json({
+    policy: GUARD_POLICY,
+    routes: {
+      guard: 'GET /guard?mint=<spl mint>&amount_usd=<usd>',
+      risk: 'GET /api/risk?network=solana&token_address=<mint>&amount_usd=<usd>',
+      guardPost: 'POST /api/guard {network:"solana", token_address, amount_usd, recipient?}',
+    },
+    deeplinks: {
+      pay: 'dallopay://pay?to=<merchant>&amount=<fiat>&currency=krw|usd&paywith=<spl mint>&label=&memo=',
+      guard: 'dallopay://guard?mint=<spl mint>&amount_usd=<usd>',
+    },
+    secondOpinion: { service: 'dallopay-coingecko-agent', linked: Boolean(env.GUARD_AGENT_URL), contract: 'GET {GUARD_AGENT_URL}/api/risk -> {verdict, safety_score, blocks}' },
+    data: { provider: 'CoinGecko API', attribution: 'https://www.coingecko.com/en/api', plan: 'analyst', demoFallback: false },
+  })
 }
 
 /* ---------------- Seeker Genesis Token (SIWS + SGT check, server-side) ---------------- */

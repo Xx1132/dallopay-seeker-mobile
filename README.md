@@ -1,6 +1,6 @@
 # DalloPay Seeker — Scan, Check & Tap-to-Pay on Solana
 
-> **⬇️ Download the APK:** **[dallopay-seeker-v1.0.0.apk](https://github.com/Xx1132/dallopay-seeker-mobile/releases/latest/download/dallopay-seeker-v1.0.0.apk)** · [All releases](https://github.com/Xx1132/dallopay-seeker-mobile/releases)
+> **⬇️ Download the APK:** **[dallopay-seeker.apk (v1.1.0)](https://github.com/Xx1132/dallopay-seeker-mobile/releases/latest/download/dallopay-seeker.apk)** · [All releases](https://github.com/Xx1132/dallopay-seeker-mobile/releases)
 >
 > **▶️ Demo video (2:56, 1080p, English narration):** **[seeker-demo.mp4](https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.0.0/seeker-demo.mp4)** (also in [`docs/seeker-demo.mp4`](docs/seeker-demo.mp4)). Scenes tagged *REAL APK SCREEN* are captures of the release APK on an Android emulator. Scenes tagged *ILLUSTRATED FLOW* (wallet approval, airdrop, ₩12,000 merchant QR, payment success) are motion-graphics mockups of the same flow, because the 8 GB build host could not run the emulator and a wallet at once for screen recording.
 >
@@ -12,6 +12,35 @@ DalloPay turns a phone into a crypto checkout, and the flow only works on a phon
 1. **Scan** a merchant QR code with the camera, or **tap** an NFC tag. The price is in **KRW or USD**.
 2. **Check**: DalloPay converts it to SOL or USDC at the **live CoinGecko rate**. It also checks pool liquidity and slippage. You can grade any SPL token from SAFE to HIGH RISK before you buy ("Scan before you buy").
 3. **Pay** with your own wallet through **Mobile Wallet Adapter** (`signAndSendTransactions`) on Solana **Devnet**. The order memo is recorded on-chain.
+
+### ⚡ Pay-With-Anything + Rug-Pull Circuit Breaker
+
+Customers can try to pay with **any SPL token**: BONK, WIF, SKR, JUP, or a memecoin that launched an hour ago. Before the wallet opens, the Worker pulls **CoinGecko Analyst** onchain data for that token in parallel (token, `/info`, `/pools`, `/top_holders`, edge-cached) and scores it 0–100 for **this payment size**:
+
+| Signal | Source | Effect |
+|---|---|---|
+| Pool liquidity, and the slippage **this** bill would cause | `/pools` | thin liquidity −15/−35; slippage over 5 % is a hard block |
+| 1 h and 24 h moves of the deepest pool | `/pools` | ±100 % in 24 h −35 (pump-and-dump); a crash of −40 % is a hard block |
+| Pool age | `/pools` | under 72 h −15 |
+| Mint / freeze authority, honeypot | `/info` | −25 / −20; a honeypot is a hard block |
+| Top-10 holder share, holder count, GT score | `/top_holders`, `/info` | up to −15 / −10 / −10 |
+| Last-hour sell flow | `/pools` | over 70 % sells −10 |
+| Listed on CoinGecko | `/info` | +10 |
+
+- **Score ≥ 60** → the payment goes ahead and the app shows the token amount (≈ N BONK).
+- **Score < 60, a hard block, or no data** → **fail-closed**. The Pay button locks, and a **"Circuit Breaker tripped"** sheet lists the reasons with a one-tap **"Pay ₩12,000 with USDC"** safe route (or SOL). The merchant still gets paid; the customer never touches the rug.
+
+Live results on 2026-12-08 for an $8.50 bill: BONK 100, WIF 100, JUP 95, SKR 60 → **ALLOW**. Trending launches at +816 % / +847 % in 24 h with $60–70K pools → **35, BLOCK**. A −72 % / $15K pool → **35, BLOCK**.
+
+On Devnet the "pay with token" leg settles in SOL. The token, its guard score and any re-route are written into the on-chain memo (`…|paywith=BONK|guard=100` or `…|guard=BLOCK:POPPY->USDC`). On mainnet that leg is a token→USDC/SOL swap.
+
+**Integration points** (also served at [`/api/policy`](https://dallopay-seeker-proxy.nanna5934.workers.dev/api/policy)):
+- `GET /guard?mint=<mint>&amount_usd=<usd>`, used by the app.
+- `GET /api/risk?network=solana&token_address=<mint>&amount_usd=<usd>` and `POST /api/guard {network, token_address, amount_usd, recipient?}`. These match the request and response shape of `dallopay-coingecko-agent` (`verdict`, `safety_score`, `blocks`), so an agent can call the phone's guard or stand in for it.
+- `GUARD_AGENT_URL` (Worker var, optional): the Worker asks `dallopay-coingecko-agent`'s `/api/risk` for a second opinion with a 1.5 s timeout. Either side can block.
+- Deep links: `dallopay://pay?…&paywith=<mint>` opens checkout with that token pre-selected. `dallopay://guard?mint=<mint>&amount_usd=12` opens the verdict screen.
+
+Code: [`proxy/src/guard.js`](proxy/src/guard.js) holds the pure scorer, unit-tested in [`proxy/test/guard.test.mjs`](proxy/test/guard.test.mjs). [`lib/guard.ts`](lib/guard.ts), [`components/circuit-breaker.tsx`](components/circuit-breaker.tsx) and [`app/pay.tsx`](app/pay.tsx) are the app side.
 
 | Home | Scan & Pay | Pay | Token Check |
 |---|---|---|---|
@@ -37,7 +66,7 @@ DalloPay turns a phone into a crypto checkout, and the flow only works on a phon
 
 ## How the CoinGecko API is used
 
-The app **never holds a CoinGecko key**. Every call goes through a small **Cloudflare Worker proxy** in `/proxy`. The key exists only as a Worker secret. The proxy works with an Analyst/Pro key (`COINGECKO_TIER = "pro"`, `pro-api.coingecko.com`) or a free Demo key (`COINGECKO_TIER = "demo"`, `api.coingecko.com`). The hosted proxy currently runs on a **Demo** key. `top_holders` is an Analyst-only endpoint, so on a Demo key the app falls back to the holder distribution from `/info`.
+The app **never holds a CoinGecko key**. Every call goes through a small **Cloudflare Worker proxy** in `/proxy`. The key exists only as a Worker secret. The proxy talks **only** to the CoinGecko **Analyst** (Pro) API at `pro-api.coingecko.com` with `x-cg-pro-api-key`. There is **no Demo-key fallback**: a missing or rejected key returns `503`, and the Circuit Breaker treats that as a **BLOCK**.
 
 ```
  Android app (APK)                    Cloudflare Worker (proxy/)                 CoinGecko
@@ -59,8 +88,10 @@ The proxy is deployed at `https://dallopay-seeker-proxy.nanna5934.workers.dev` (
 | `GET /onchain/networks/solana/tokens/{mint}/pools` | Token Check, Pay | Top Solana pools: reserves, 24 h volume, buys vs sells over 1 h and 24 h, price change. Feeds the slippage and sell-pressure badges |
 | `GET /onchain/networks/solana/tokens/{mint}/top_holders` | Token Check | Share held by the top 10 holders (falls back to the `/info` distribution) |
 | `GET /onchain/simple/networks/solana/token_price/{mint}` | Client helper | USD price of any SPL token |
+| `GET /onchain/networks/solana/new_pools` | Pay | The newest Solana launch, offered as a live "🔥" pay-with token for the Circuit Breaker |
+| Circuit Breaker (`/guard`) | Pay, `dallopay://guard` | Calls the 4 token endpoints above in parallel, server-side |
 
-Every screen that shows CoinGecko data carries a **"Powered by CoinGecko API"** attribution that links to [coingecko.com/en/api](https://www.coingecko.com/en/api).
+**Attribution: Powered by CoinGecko API ([https://www.coingecko.com/en/api](https://www.coingecko.com/en/api)).** Every screen that shows CoinGecko data carries a "Powered by CoinGecko API" link. The Home footer and the **Settings & About** screen (gear icon on Home) show it together with the full URL. Proxy responses carry `x-powered-by: CoinGecko API (https://www.coingecko.com/en/api)`.
 
 Code: [`lib/coingecko.ts`](lib/coingecko.ts) is the client, [`lib/safety.ts`](lib/safety.ts) does the scoring and [`proxy/src/index.js`](proxy/src/index.js) is the Worker.
 
@@ -100,11 +131,12 @@ cd android && ./gradlew assembleRelease   # -> app/build/outputs/apk/release/app
 
 ```bash
 cd proxy && npm install
-npx wrangler secret put COINGECKO_API_KEY        # Analyst/Pro or Demo key, stored only in Cloudflare (set COINGECKO_TIER in wrangler.toml to match)
+npx wrangler secret put COINGECKO_API_KEY        # CoinGecko Analyst key (pro-api). No Demo fallback.
 npx wrangler secret put SIWS_SECRET              # any random string of 32+ bytes
-npx wrangler secret put SOLANA_MAINNET_RPC_URL   # optional; public RPCs block Workers, so set this for the SGT lookup
+npx wrangler secret put SOLANA_MAINNET_RPC_URL   # e.g. Helius,QuickNode (comma-separated = fallback order)
 npx wrangler deploy
-PROXY_URL=https://<your-worker>.workers.dev node test/siws-e2e.mjs   # end-to-end checks
+npm test                                                             # Circuit Breaker unit tests
+PROXY_URL=https://<your-worker>.workers.dev node test/siws-e2e.mjs   # end-to-end checks (SIWS, SGT, guard)
 ```
 
 **Seeker Genesis Token RPC.** The verifier tries `SOLANA_MAINNET_RPC_URL` first (one URL or a comma-separated list), then a chain of keyless public nodes (`api.mainnet-beta.solana.com`, `api.mainnet.solana.com`, PublicNode, OMNIA), each with an 8 s timeout. Tested from a Worker on 2026-12-08, every keyless public node refused Cloudflare egress (403 "IP blocked", 429, or "chain not on free plan"). So the live SGT lookup needs a free dedicated endpoint, e.g. `https://mainnet.helius-rpc.com/?api-key=<free key>`. Until one is set, `/seeker/verify` still checks the SIWS signature and returns `503 {verified:true, error:"rpc_unavailable"}`, so an RPC outage is never reported as "not a Seeker owner".
@@ -116,12 +148,13 @@ PROXY_URL=https://<your-worker>.workers.dev node test/siws-e2e.mjs   # end-to-en
 ```bash
 npx solana-mobile@latest emulator start
 npx solana-mobile@latest device install fakewallet     # official MWA test wallet
-adb install dallopay-seeker-v1.0.0.apk
+adb install dallopay-seeker.apk
 ```
 
 1. **Home**: tap Connect Wallet and approve in fakewallet, then tap **Airdrop 1 SOL**.
 2. **Scan & Pay**: tap **Demo ₩4,500** to load a request priced in won.
 3. **Pay**: check the live quote and slippage, tap **Pay**, and approve in the wallet. Once the transaction confirms on Devnet you get an Explorer link.
+   - **Circuit Breaker:** under *Pay with anything*, tap **BONK** to see an ALLOW. Tap the **🔥 newest launch** to see a BLOCK, then tap **Pay with USDC** (or SOL) in the sheet.
 4. **Token Check**: tap BONK, JUP, WIF or SKR to see the safety grade, badges, pools, holders and slippage simulator.
 5. **Merchant**: enter ₩12,000 to create a QR code and NFC tag, then tap **Pay it here**.
 
@@ -132,14 +165,19 @@ app/(tabs)/index.tsx     Home: wallet, SGT verify, live rates, payments + spend 
 app/(tabs)/scan.tsx      Camera QR + NFC tap + demo/paste
 app/(tabs)/check.tsx     "Scan before you buy" safety report
 app/(tabs)/merchant.tsx  Fiat-priced QR / NFC tag generator
-app/pay.tsx              Live quote → MWA signAndSendTransactions → confirm
+app/pay.tsx              Live quote → Circuit Breaker → MWA signAndSendTransactions → confirm
+app/guard.tsx            dallopay://guard deep-link verdict screen
+app/settings.tsx         Settings & About: CoinGecko attribution, proxy status, policy, integrations
+components/circuit-breaker.tsx  verdict panel + fail-closed block sheet with the USDC safe route
+lib/guard.ts             guard client (client-side fail-closed too)
 lib/coingecko.ts         proxy client (no key)
 lib/safety.ts            pure scoring + price-impact math
 lib/payment-request.ts   dallopay:// and solana: parsing/building
 lib/pay.ts               SOL / USDC transfer + memo tx builder
 lib/nfc.ts               NDEF read/write
 hooks/use-seeker.ts      SIWS + server-side SGT verification
-proxy/                   Cloudflare Worker: CoinGecko proxy + SIWS/SGT verifier
+proxy/                   Cloudflare Worker: CoinGecko proxy + Circuit Breaker + SIWS/SGT verifier
+proxy/src/guard.js       pure 0-100 scorer (ALLOW >= 60, fail-closed)
 ```
 
 ## Built after 2026-12-01

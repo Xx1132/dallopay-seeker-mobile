@@ -155,7 +155,9 @@ export async function getProxyHealth() {
   const res = await fetch(`${AppConfig.proxyUrl}/health`)
   return (await res.json()) as {
     ok: boolean
-    coingecko: { keyConfigured: boolean; ok: boolean; status?: number; tier: string }
+    coingecko: { keyConfigured: boolean; ok: boolean; status?: number; plan?: string }
+    seekerVerifier?: { mainnetRpc: string; rpcCount?: number }
+    circuitBreaker?: { minScore: number; failClosed: boolean; agent: string }
     latencyMs: number
   }
 }

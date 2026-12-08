@@ -10,13 +10,15 @@ import { LAMPORTS_PER_SOL, PublicKey } from '@solana/web3.js'
 import { useMobileWallet } from '@wallet-ui/react-native-web3js'
 import { Button, Card, Chip, ErrorNote, H2, Label, PoweredByCoinGecko, Row, Stat, Sub } from '@/components/ui'
 import { C, R } from '@/constants/theme'
-import { MAINNET_USDC_MINT, WSOL_MINT } from '@/constants/app-config'
+import { MAINNET_USDC_MINT, PAY_WITH_TOKENS, WSOL_MINT } from '@/constants/app-config'
+import { CircuitBreakerModal, CircuitBreakerPanel } from '@/components/circuit-breaker'
+import { getNewLaunchToken, guardPayment } from '@/lib/guard'
 import { usePrices, assetCoinId } from '@/hooks/use-prices'
 import { getTopPools } from '@/lib/coingecko'
 import { buildPaymentTx, getUsdcBalance, makeQuote } from '@/lib/pay'
 import { addPayment } from '@/lib/history'
 import { PayAsset, parseScanned } from '@/lib/payment-request'
-import { priceImpact } from '@/lib/safety'
+import { fmtCompact, priceImpact } from '@/lib/safety'
 import { fmtCrypto, fmtFiat, fmtPct, short } from '@/lib/format'
 import { useNetwork } from '@/features/network/use-network'
 
@@ -41,6 +43,14 @@ export default function PayScreen() {
   const [step, setStep] = useState<'review' | 'signing' | 'confirming' | 'done'>('review')
   const [sig, setSig] = useState<string | null>(null)
   const [err, setErr] = useState<unknown>(null)
+  // Pay-With-Anything: a long-tail SPL token the customer wants to pay with
+  const [payWith, setPayWith] = useState<{ mint: string; symbol: string } | null>(() => {
+    if (!request?.paywith) return null
+    const known = PAY_WITH_TOKENS.find((t) => t.mint === request.paywith)
+    return { mint: request.paywith, symbol: known?.label ?? short(request.paywith) }
+  })
+  const [blockOpen, setBlockOpen] = useState(false)
+  const [blockSeen, setBlockSeen] = useState<string | null>(null)
 
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000)
@@ -72,6 +82,38 @@ export default function PayScreen() {
 
   const usdValue = quote ? quote.cryptoAmount * quote.usdPrice : 0
 
+  // USD value of the bill, for the Circuit Breaker's slippage check
+  const usdcKrw = prices.data?.['usd-coin']?.krw
+  const billUsd = !request
+    ? 0
+    : request.currency === 'usd'
+      ? request.amount
+      : request.currency === 'krw'
+        ? usdcKrw
+          ? request.amount / usdcKrw
+          : 0
+        : usdValue
+  const newLaunch = useQuery({ queryKey: ['new-launch'], queryFn: getNewLaunchToken, staleTime: 120_000 })
+  const guard = useQuery({
+    queryKey: ['guard', payWith?.mint, Math.round(billUsd * 100)],
+    enabled: !!payWith && billUsd > 0,
+    queryFn: () => guardPayment(payWith!.mint, billUsd),
+    staleTime: 20_000,
+    retry: 0,
+  })
+  const decision = payWith ? guard.data : undefined
+  const blocked = !!payWith && (!decision || decision.verdict === 'BLOCK')
+  const paySymbol = decision?.token?.symbol || payWith?.symbol || ''
+  // Open the block modal once per new BLOCK verdict (state adjusted during render, not in an effect)
+  const blockKey = decision?.verdict === 'BLOCK' ? `${payWith?.mint}:${decision.score}` : null
+  if (blockKey && blockKey !== blockSeen) {
+    setBlockSeen(blockKey)
+    setBlockOpen(true)
+  }
+  useEffect(() => {
+    if (blockSeen) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {})
+  }, [blockSeen])
+
   const liquidity = useQuery({
     queryKey: ['pay-liquidity', asset],
     queryFn: () => getTopPools(asset === 'SOL' ? WSOL_MINT : MAINNET_USDC_MINT),
@@ -88,19 +130,40 @@ export default function PayScreen() {
   })
   const insufficient = !!quote && balance.data !== undefined && balance.data < quote.cryptoAmount + (asset === 'SOL' ? 0.00001 : 0)
 
-  async function pay() {
-    if (!request || !quote) return
+  function quoteFor(a: PayAsset) {
+    if (!request) return null
+    const c = prices.data?.[assetCoinId(a)]
+    if (!c?.usd) return null
+    if (request.currency === 'token') return makeQuote(a, request.amount, 1, c.usd)
+    const f = c[fiat]
+    return f ? makeQuote(a, request.amount, f, c.usd) : null
+  }
+
+  async function pay(override?: PayAsset) {
+    const a = override ?? asset
+    const q = override ? quoteFor(override) : quote
+    if (!request || !q) return
+    // Fail-closed: a guarded token may only be paid after an ALLOW verdict.
+    if (!override && blocked) {
+      setBlockOpen(true)
+      return
+    }
     setErr(null)
     try {
       let payer = account?.address
       if (!payer) payer = (await connect()).publicKey
       setStep('signing')
-      const memo = `DalloPay|${request.memo ?? 'payment'}|${fmtFiat(request.amount, request.currency)}`
+      const guardTag = payWith && decision
+        ? override
+          ? `|guard=BLOCK:${paySymbol}->${a}`
+          : `|paywith=${paySymbol}|guard=${decision.score}`
+        : ''
+      const memo = `DalloPay|${request.memo ?? 'payment'}|${fmtFiat(request.amount, request.currency)}${guardTag}`
       const { tx, minContextSlot, latestBlockhash } = await buildPaymentTx({
         connection,
         payer: payer!,
         to: new PublicKey(request.to),
-        quote,
+        quote: q,
         memo,
       })
       const signature = await signAndSendTransactions(tx, minContextSlot)
@@ -114,9 +177,9 @@ export default function PayScreen() {
         label: request.label,
         fiatAmount: request.amount,
         currency: request.currency,
-        asset,
-        cryptoAmount: quote.cryptoAmount,
-        usdPriceAtPay: quote.usdPrice,
+        asset: a,
+        cryptoAmount: q.cryptoAmount,
+        usdPriceAtPay: q.usdPrice,
         cluster: selectedNetwork.id,
       })
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {})
@@ -192,31 +255,67 @@ export default function PayScreen() {
             <Chip text={`quote ${left}s`} icon="timer" color={left > 10 ? C.green : C.amber} />
           </Row>
           <Row style={{ gap: 10 }}>
-            {(['SOL', 'USDC'] as PayAsset[]).map((a) => (
-              <Pressable
-                key={a}
-                onPress={() => {
-                  setAsset(a)
-                  setLockedAt(Date.now())
-                }}
-                style={{
-                  flex: 1,
-                  padding: 14,
-                  borderRadius: R.md,
-                  borderWidth: 2,
-                  borderColor: asset === a ? C.green : C.border,
-                  backgroundColor: asset === a ? C.green + '14' : C.bg2,
-                }}
-              >
-                <Text style={{ color: C.text, fontWeight: '900', fontSize: 16 }}>{a}</Text>
-                <Text style={{ color: C.sub, fontSize: 12 }}>{a === 'SOL' ? 'Native SOL' : 'USDC (devnet mint)'}</Text>
-              </Pressable>
-            ))}
+            {(['SOL', 'USDC'] as PayAsset[]).map((a) => {
+              const on = !payWith && asset === a
+              return (
+                <Pressable
+                  key={a}
+                  onPress={() => {
+                    setPayWith(null)
+                    setAsset(a)
+                    setLockedAt(Date.now())
+                  }}
+                  style={{
+                    flex: 1,
+                    padding: 14,
+                    borderRadius: R.md,
+                    borderWidth: 2,
+                    borderColor: on ? C.green : C.border,
+                    backgroundColor: on ? C.green + '14' : C.bg2,
+                  }}
+                >
+                  <Text style={{ color: C.text, fontWeight: '900', fontSize: 16 }}>{a}</Text>
+                  <Text style={{ color: C.sub, fontSize: 12 }}>{a === 'SOL' ? 'Native SOL' : 'USDC (devnet mint)'}</Text>
+                </Pressable>
+              )
+            })}
           </Row>
+          <Label>Pay with anything · guarded</Label>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+            {[...PAY_WITH_TOKENS, ...(newLaunch.data ? [{ label: `🔥 ${newLaunch.data.symbol}`, mint: newLaunch.data.mint }] : [])].map((t) => {
+              const on = payWith?.mint === t.mint
+              return (
+                <Pressable
+                  key={t.mint}
+                  testID={`paywith-${t.label}`}
+                  onPress={() => {
+                    setPayWith({ mint: t.mint, symbol: t.label.replace('🔥 ', '') })
+                    setAsset('SOL') // devnet settlement leg
+                    setLockedAt(Date.now())
+                  }}
+                  style={{ paddingHorizontal: 14, paddingVertical: 10, borderRadius: 999, borderWidth: 1.5, borderColor: on ? C.amber : C.border, backgroundColor: on ? C.amber + '1A' : C.bg2 }}
+                >
+                  <Text style={{ color: on ? C.amber : C.text, fontWeight: '800' }}>{t.label}</Text>
+                </Pressable>
+              )
+            })}
+          </ScrollView>
+          {payWith ? <CircuitBreakerPanel decision={decision} loading={guard.isLoading} symbol={payWith.symbol} /> : null}
           {prices.error ? <ErrorNote error={prices.error} /> : null}
           <View style={{ backgroundColor: C.bg2, borderRadius: R.md, padding: 14, gap: 10 }}>
             <Label>You pay</Label>
-            <Text style={{ color: C.green, fontSize: 28, fontWeight: '900' }}>{quote ? fmtCrypto(quote.cryptoAmount, asset) : 'Fetching rate…'}</Text>
+            {payWith ? (
+              <>
+                <Text style={{ color: blocked ? C.dim : C.amber, fontSize: 28, fontWeight: '900' }}>
+                  {decision?.tokenAmount ? `≈ ${fmtCompact(decision.tokenAmount)} ${paySymbol}` : blocked && decision ? `${paySymbol} blocked` : 'Checking…'}
+                </Text>
+                <Sub style={{ fontSize: 11 }}>
+                  Devnet demo: settles {quote ? fmtCrypto(quote.cryptoAmount, 'SOL') : '…'} with the token and guard score in the memo. On mainnet this leg is a token→SOL/USDC swap.
+                </Sub>
+              </>
+            ) : (
+              <Text style={{ color: C.green, fontSize: 28, fontWeight: '900' }}>{quote ? fmtCrypto(quote.cryptoAmount, asset) : 'Fetching rate…'}</Text>
+            )}
             <Row style={{ gap: 10 }}>
               <Stat label={`1 ${asset}`} value={priceFiat ? fmtFiat(priceFiat, fiat) : '…'} sub={fmtPct(change) + ' 24h'} />
               <Stat label="USD value" value={quote ? fmtFiat(usdValue, 'usd') : '…'} />
@@ -253,15 +352,46 @@ export default function PayScreen() {
         <Button
           testID="pay"
           title={
-            step === 'signing' ? 'Approve in wallet…' : step === 'confirming' ? 'Confirming on Solana…' : account ? `Pay ${quote ? fmtCrypto(quote.cryptoAmount, asset) : ''}` : 'Connect & Pay'
+            step === 'signing'
+              ? 'Approve in wallet…'
+              : step === 'confirming'
+                ? 'Confirming on Solana…'
+                : payWith && blocked
+                  ? decision
+                    ? 'Blocked by Circuit Breaker — see safe route'
+                    : 'Checking token safety…'
+                  : payWith && decision?.tokenAmount
+                    ? `Pay ≈ ${fmtCompact(decision.tokenAmount)} ${paySymbol}`
+                    : account
+                      ? `Pay ${quote ? fmtCrypto(quote.cryptoAmount, asset) : ''}`
+                      : 'Connect & Pay'
           }
           icon="flash"
           loading={step === 'signing' || step === 'confirming'}
-          disabled={!quote || insufficient}
-          onPress={pay}
+          disabled={!quote || insufficient || (!!payWith && guard.isLoading)}
+          onPress={() => pay()}
         />
         <Sub style={{ textAlign: 'center', fontSize: 11 }}>Signed with signAndSendTransactions via Mobile Wallet Adapter · memo recorded on-chain</Sub>
       </ScrollView>
+      <CircuitBreakerModal
+        visible={blockOpen}
+        decision={decision}
+        symbol={paySymbol}
+        amountLabel={request.currency === 'token' ? fmtCrypto(request.amount, asset) : fmtFiat(request.amount, request.currency)}
+        onClose={() => setBlockOpen(false)}
+        onPayUsdc={() => {
+          setBlockOpen(false)
+          setPayWith(null)
+          setAsset('USDC')
+          pay('USDC')
+        }}
+        onPaySol={() => {
+          setBlockOpen(false)
+          setPayWith(null)
+          setAsset('SOL')
+          pay('SOL')
+        }}
+      />
     </SafeAreaView>
   )
 }

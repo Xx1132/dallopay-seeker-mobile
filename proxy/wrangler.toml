@@ -5,10 +5,10 @@ compatibility_flags = ["nodejs_compat"]
 workers_dev = true
 
 [vars]
-COINGECKO_TIER = "demo"          # "pro" for Analyst/Pro keys, "demo" for a Demo key
 SIWS_DOMAIN = "dallopay.app"
 
 # Secrets (never committed):
-#   npx wrangler secret put COINGECKO_API_KEY
 #   npx wrangler secret put SIWS_SECRET
-#   npx wrangler secret put SOLANA_MAINNET_RPC_URL   (optional)
+#   npx wrangler secret put COINGECKO_API_KEY        (CoinGecko Analyst key, pro-api; no Demo fallback)
+#   npx wrangler secret put SOLANA_MAINNET_RPC_URL   (one URL or a comma-separated list, e.g. Helius,QuickNode)
+# Optional var: GUARD_AGENT_URL = "https://<dallopay-coingecko-agent host>"  (second-opinion guard)

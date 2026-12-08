@@ -2,6 +2,8 @@
  * DalloPay payment request — what a merchant QR code or NFC tag carries.
  *
  *   dallopay://pay?to=<merchant pubkey>&amount=15000&currency=krw&asset=SOL&label=Seoul%20Coffee&memo=order-1042
+ *   …&paywith=<SPL mint>   "Pay-With-Anything": the customer pays with a long-tail token, gated by the
+ *                          Rug-Pull Circuit Breaker (score >= 60 or the payment is blocked).
  *
  * The amount is in FIAT (KRW / USD). The customer's phone converts it to SOL / USDC at the live
  * CoinGecko rate at the moment of payment. Solana Pay `solana:` URLs are accepted too.
@@ -20,6 +22,8 @@ export type PaymentRequest = {
   memo?: string
   /** Optional SPL mint the merchant wants scanned before paying */
   token?: string
+  /** Pay-With-Anything: SPL mint the customer wants to pay with (guarded by the Circuit Breaker) */
+  paywith?: string
 }
 
 export type Scanned =
@@ -68,6 +72,7 @@ export function parseScanned(raw: string): Scanned {
         label: p.label,
         memo: p.memo,
         token: p.token && isPublicKey(p.token) ? p.token : undefined,
+        paywith: p.paywith && isPublicKey(p.paywith) ? p.paywith : undefined,
       },
     }
   }
@@ -105,6 +110,7 @@ export function buildPaymentUrl(r: PaymentRequest): string {
   if (r.label) q.set('label', r.label)
   if (r.memo) q.set('memo', r.memo)
   if (r.token) q.set('token', r.token)
+  if (r.paywith) q.set('paywith', r.paywith)
   return `dallopay://pay?${q.toString()}`
 }
 
@@ -113,5 +119,6 @@ export function requestToParams(r: PaymentRequest): Record<string, string> {
   if (r.label) o.label = r.label
   if (r.memo) o.memo = r.memo
   if (r.token) o.token = r.token
+  if (r.paywith) o.paywith = r.paywith
   return o
 }

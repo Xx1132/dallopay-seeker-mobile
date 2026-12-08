@@ -16,6 +16,7 @@ import { loadHistory, PaymentRecord, spendPnlUsd } from '@/lib/history'
 import { fmtCrypto, fmtFiat, fmtPct, short } from '@/lib/format'
 import { getProxyHealth } from '@/lib/coingecko'
 import { useNetwork } from '@/features/network/use-network'
+import { AppConfig } from '@/constants/app-config'
 
 const ASSETS = [
   { id: 'solana', sym: 'SOL', name: 'Solana', color: C.purple },
@@ -99,6 +100,9 @@ export default function HomeScreen() {
           <Row style={{ gap: 6 }}>
             {onSeeker ? <Chip text="Seeker" icon="phone-portrait" color={C.green} /> : null}
             <Chip text={selectedNetwork.label} icon="git-network" color={C.purple} />
+            <Pressable testID="open-settings" accessibilityLabel="Settings" onPress={() => router.push('/settings')} hitSlop={10}>
+              <Ionicons name="settings-outline" size={22} color={C.sub} />
+            </Pressable>
           </Row>
         </Row>
 
@@ -270,6 +274,11 @@ export default function HomeScreen() {
             CoinGecko proxy {health.data ? (health.data.coingecko.ok ? 'online' : 'reachable · key not set') : 'checking…'} · API key never leaves the server
           </Text>
         </Row>
+        {/* Footer: required attribution */}
+        <Pressable onPress={() => Linking.openURL(AppConfig.coingeckoUrl)} style={{ alignItems: 'center', gap: 2, paddingVertical: 8 }}>
+          <Text style={{ color: C.cg, fontWeight: '800', fontSize: 13 }}>Powered by CoinGecko API</Text>
+          <Text style={{ color: C.dim, fontSize: 11 }}>{AppConfig.coingeckoUrl}</Text>
+        </Pressable>
       </ScrollView>
     </SafeAreaView>
   )
