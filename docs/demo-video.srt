@@ -1,171 +1,127 @@
 1
-00:00:00,000 --> 00:00:04,605
-This is DalloPay Seeker, a native Android checkout for Solana Mobile.
+00:00:00,500 --> 00:00:02,748
+This is DalloPay on Solana Seeker:
 
 2
-00:00:04,605 --> 00:00:07,873
-Version one point two adds three chain-core features.
+00:00:02,748 --> 00:00:05,488
+scan a merchant QR or tap an NFC tag,
 
 3
-00:00:07,873 --> 00:00:12,470
-Every number on screen is live data captured on December eighth.
+00:00:05,488 --> 00:00:07,313
+check the token, and pay.
 
 4
-00:00:12,470 --> 00:00:15,999
-Every payment now runs one order on the phone.
+00:00:07,313 --> 00:00:10,582
+Connect a wallet, and live CoinGecko rates price everything
 
 5
-00:00:15,999 --> 00:00:18,281
-A Seeker Genesis Token VIP check.
+00:00:10,582 --> 00:00:11,906
+in won and dollars.
 
 6
-00:00:18,281 --> 00:00:20,285
-The Rug-Pull Circuit Breaker.
+00:00:14,100 --> 00:00:16,250
+A merchant charges twelve thousand won.
 
 7
-00:00:20,285 --> 00:00:24,156
-A Jupiter route that settles the merchant in exact USDC.
+00:00:16,250 --> 00:00:18,689
+The app turns it into a fiat-priced Solana Pay
 
 8
-00:00:24,156 --> 00:00:25,815
-Android BiometricPrompt.
+00:00:18,689 --> 00:00:21,430
+QR, and can write the same request to an NFC
 
 9
-00:00:25,815 --> 00:00:30,890
-And finally the wallet signature, through Mobile Wallet Adapter.
+00:00:21,430 --> 00:00:22,115
+tag.
 
 10
-00:00:30,890 --> 00:00:33,562
-First, the Seeker Genesis Token gate.
+00:00:22,115 --> 00:00:23,739
+Now the customer opens it.
 
 11
-00:00:33,562 --> 00:00:39,652
-The app signs a server-issued Sign-In-With-Solana message, and our Worker verifies the signature.
+00:00:27,700 --> 00:00:29,898
+The customer can pay with any token.
 
 12
-00:00:39,652 --> 00:00:42,917
-Then Token-2022 accounts are read on Solana mainnet.
+00:00:29,898 --> 00:00:32,554
+Picking BONK runs the Rug-Pull Circuit Breaker on live
 
 13
-00:00:42,917 --> 00:00:49,384
-A token counts only if its group member and metadata pointer both point to the official SGT collection.
+00:00:32,554 --> 00:00:35,175
+liquidity, volatility and holder data:
 
 14
-00:00:49,384 --> 00:00:51,267
-This real holder owns one SGT.
+00:00:35,222 --> 00:00:36,666
+one hundred out of a hundred,
 
 15
-00:00:51,267 --> 00:00:53,550
-Our demo wallet owns none.
+00:00:36,688 --> 00:00:37,662
+safe to pay.
 
 16
-00:00:53,550 --> 00:00:57,470
-A verified holder gets a VIP pass bound to that address.
+00:00:37,662 --> 00:00:39,657
+Jupiter quotes an exact-out route,
 
 17
-00:00:57,470 --> 00:01:01,295
-The DalloPay fee drops from zero point five percent to zero.
+00:00:39,657 --> 00:00:41,989
+so the merchant gets exactly nine point oh nine
 
 18
-00:01:01,295 --> 00:01:09,915
-And the transaction carries a priority compute-unit price of two hundred thousand micro-lamports, so VIP payments land first.
+00:00:41,989 --> 00:00:42,940
+USDC.
 
 19
-00:01:09,915 --> 00:01:12,602
-Next, the Rug-Pull Circuit Breaker.
+00:00:45,700 --> 00:00:47,645
+Now the newest launch on the list.
 
 20
-00:01:12,602 --> 00:01:18,613
-The Worker pulls CoinGecko onchain data, and scores the token for this exact payment size.
+00:00:47,645 --> 00:00:50,494
+It scores twenty: thin liquidity and a one hundred
 
 21
-00:01:18,613 --> 00:01:21,418
-BONK scores one hundred, so it is allowed.
+00:00:50,494 --> 00:00:51,768
+eighty percent pump.
 
 22
-00:01:21,418 --> 00:01:24,356
-A pool that launched minutes ago scores six.
+00:00:51,768 --> 00:00:55,145
+DalloPay fails closed, stops the payment before the wallet
 
 23
-00:01:24,356 --> 00:01:29,615
-It is blocked, fail-closed, and the customer is offered USDC instead.
+00:00:55,145 --> 00:00:57,501
+even opens, and offers a safe route:
 
 24
-00:01:29,615 --> 00:01:31,720
-Now, pay with any token.
+00:00:57,501 --> 00:00:59,822
+the same twelve thousand won in USDC.
 
 25
-00:01:31,720 --> 00:01:40,790
-For a five dollar bill, Jupiter's ExactOut route says about two point six million BONK buys exactly five USDC, plus the fee.
+00:01:04,500 --> 00:01:06,002
+Before anything is signed,
 
 26
-00:01:40,790 --> 00:01:43,863
-The Worker builds one mainnet transaction.
+00:01:06,002 --> 00:01:08,250
+the route is simulated on Solana mainnet:
 
 27
-00:01:43,863 --> 00:01:44,521
-The swap.
+00:01:08,250 --> 00:01:10,678
+the merchant receives the exact USDC,
 
 28
-00:01:44,521 --> 00:01:50,007
-An exact USDC transfer to the merchant, tagged with a Solana Pay reference.
+00:01:10,678 --> 00:01:12,839
+tagged with a Solana Pay reference.
 
 29
-00:01:50,007 --> 00:01:50,885
-The fee leg.
+00:01:12,839 --> 00:01:16,145
+Seeker Genesis Token holders pay zero fees with priority
 
 30
-00:01:50,885 --> 00:01:52,340
-And a memo.
+00:01:16,145 --> 00:01:16,950
+settlement.
 
 31
-00:01:52,340 --> 00:01:57,189
-Then it dry-runs that transaction on mainnet with simulate transaction.
+00:01:16,950 --> 00:01:19,751
+DalloPay: scan, check, pay,
 
 32
-00:01:57,189 --> 00:02:03,082
-The merchant's USDC account changes by exactly plus five point zero zero zero zero zero zero.
-
-33
-00:02:03,082 --> 00:02:10,450
-For the VIP tier, the same simulation shows a zero fee, and the merchant still receives exactly five USDC.
-
-34
-00:02:10,450 --> 00:02:16,767
-Only after an allowed verdict does the phone ask for a fingerprint, with Android BiometricPrompt.
-
-35
-00:02:16,767 --> 00:02:19,720
-A cancel stops everything, before any signature.
-
-36
-00:02:19,720 --> 00:02:26,830
-After the biometric check, Mobile Wallet Adapter opens the wallet, which signs and sends the transaction.
-
-37
-00:02:26,830 --> 00:02:30,603
-The app ships on devnet, where Jupiter has no liquidity.
-
-38
-00:02:30,603 --> 00:02:36,106
-So the signed leg pays the merchant the exact devnet USDC amount, with the same reference.
-
-39
-00:02:36,106 --> 00:02:43,115
-The receipt then finds the payment on chain by that reference, exactly like a Solana Pay merchant would.
-
-40
-00:02:43,115 --> 00:02:46,394
-Market data is powered by the CoinGecko API.
-
-41
-00:02:46,394 --> 00:02:50,523
-The key lives only in the Cloudflare Worker, never in the app.
-
-42
-00:02:50,523 --> 00:02:53,053
-Download the APK from GitHub Releases.
-
-43
-00:02:53,053 --> 00:02:55,035
-Thanks for watching.
+00:01:19,751 --> 00:01:20,533
+safely.

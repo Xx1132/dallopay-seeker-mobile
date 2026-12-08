@@ -12,7 +12,7 @@ Copy each block into the matching field of the Superteam Earn form.
 | **Proxy health check** | https://dallopay-seeker-proxy.nanna5934.workers.dev/health |
 | **Circuit Breaker (live)** | https://dallopay-seeker-proxy.nanna5934.workers.dev/guard?mint=DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263&amount_usd=9 |
 | **Guard policy / integration points** | https://dallopay-seeker-proxy.nanna5934.workers.dev/api/policy |
-| **Demo video v1.2 (2:55, 1080p, English narration + burned-in subtitles)** | https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.2.0/demo-video.mp4 (repo: `docs/demo-video.mp4`, subtitles `docs/demo-video.srt`) |
+| **Demo video v1.2 (2:55, 1080p, English narration + burned-in subtitles)** | https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.2.0/demo-video.mp4 (a 90-second cut is in the repo: `docs/demo-video.mp4`, subtitles `docs/demo-video.srt`) |
 | **Earlier demo video v1.1 (2:37)** | https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.1.0/seeker-demo.mp4 |
 | **Exact-USDC settlement (live quote)** | https://dallopay-seeker-proxy.nanna5934.workers.dev/settle/quote?input=DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263&usdc=5&vip=0 |
 
@@ -145,7 +145,7 @@ Raw links:
 
 ## Demo video v1.2: scenario (2:55)
 
-`docs/demo-video.mp4`, 1920×1080, English TTS narration with burned-in subtitles (also `docs/demo-video.srt`). Each scene carries a label saying what kind it is. All numbers are live data captured on 2026-12-08.
+The v1.2 release asset, 1920×1080, English TTS narration with burned-in subtitles. Each scene carries a label saying what kind it is. All numbers are live data captured on 2026-12-08.
 
 | # | Scene | Label | What is shown |
 |---|---|---|---|

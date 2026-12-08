@@ -1,0 +1,18 @@
+diff --git a/metro.config.js b/metro.config.js
+index 81a0090..c2c3d64 100644
+--- a/metro.config.js
++++ b/metro.config.js
+@@ -10,3 +10,13 @@ config.cacheStores = ({ FileStore }) => [
+ ]
+ 
+ module.exports = config
++
++// TEMPORARY (2026-12-08 demo recording, not committed): DEMO_WALLET_SHIM=1 swaps the wallet adapter for a devnet test key in the web build only.
++if (process.env.DEMO_WALLET_SHIM) {
++  const shim = path.join(__dirname, 'lib', 'demo-wallet-shim.web.js')
++  const orig = config.resolver.resolveRequest
++  config.resolver.resolveRequest = (ctx, name, platform) => {
++    if (platform === 'web' && name === '@wallet-ui/react-native-web3js' && !ctx.originModulePath.endsWith('demo-wallet-shim.web.js')) return { type: 'sourceFile', filePath: shim }
++    return (orig ?? ctx.resolveRequest)(ctx, name, platform)
++  }
++}
