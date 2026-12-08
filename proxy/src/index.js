@@ -110,10 +110,18 @@ export default {
   },
 }
 
-// CoinGecko Analyst (Pro) API only. There is no Demo-key fallback: a missing or rejected key
-// fails closed (503 / BLOCK), it never silently downgrades to a different plan.
-const CG_BASE = 'https://pro-api.coingecko.com/api/v3'
-const CG_HEADER = 'x-cg-pro-api-key'
+// One CoinGecko plan per deployment, chosen explicitly with COINGECKO_PLAN (default "analyst" =
+// pro-api.coingecko.com). There is NO runtime fallback between plans: if the configured key is
+// missing or rejected, the proxy returns the error (503 / upstream status) and the Circuit Breaker
+// fails closed (BLOCK). It never silently downgrades to a free endpoint.
+const CG_PLANS = {
+  analyst: { base: 'https://pro-api.coingecko.com/api/v3', header: 'x-cg-pro-api-key' },
+  demo: { base: 'https://api.coingecko.com/api/v3', header: 'x-cg-demo-api-key' },
+}
+function cgPlan(env) {
+  const name = String(env.COINGECKO_PLAN || 'analyst').toLowerCase() === 'demo' ? 'demo' : 'analyst'
+  return { name, ...CG_PLANS[name] }
+}
 
 /** Probe every mainnet RPC in the chain with getSlot. Reports the host only: URLs may carry API keys. */
 async function probeRpcs(env) {
@@ -140,14 +148,15 @@ async function probeRpcs(env) {
 async function health(env, deep = false) {
   const started = Date.now()
   let upstream = { ok: false }
+  const plan = cgPlan(env)
   if (env.COINGECKO_API_KEY) {
-    const r = await fetch(`${CG_BASE}/ping`, { headers: { [CG_HEADER]: env.COINGECKO_API_KEY, accept: 'application/json' } })
+    const r = await fetch(`${plan.base}/ping`, { headers: { [plan.header]: env.COINGECKO_API_KEY, accept: 'application/json' } })
     upstream = { ok: r.ok, status: r.status, body: r.ok ? await r.json() : undefined }
   }
   return json({
     service: 'dallopay-seeker-proxy',
     ok: true,
-    coingecko: { keyConfigured: Boolean(env.COINGECKO_API_KEY), plan: 'analyst', base: CG_BASE, demoFallback: false, ...upstream },
+    coingecko: { keyConfigured: Boolean(env.COINGECKO_API_KEY), plan: plan.name, base: plan.base, runtimeFallback: false, ...upstream },
     seekerVerifier: { mainnetRpc: env.SOLANA_MAINNET_RPC_URL ? 'custom' : 'public', rpcCount: mainnetRpcChain(env).length, ...(deep ? { rpcs: await probeRpcs(env) } : {}) },
     circuitBreaker: { minScore: GUARD_POLICY.minScore, failClosed: true, agent: env.GUARD_AGENT_URL ? 'linked' : 'off' },
     latencyMs: Date.now() - started,
@@ -176,24 +185,43 @@ async function proxyCoinGecko(url, env, ctx) {
   })
 }
 
-/** One CoinGecko call with the key attached, edge-cached for `ttl` seconds on success. */
+// Two cache layers: this isolate's memory (works everywhere, including *.workers.dev, where the
+// Cache API is a no-op) and the colo's Cache API (shared across isolates on a custom domain).
+const memCache = new Map()
+const MEM_MAX = 400
+
+/** One CoinGecko call with the key attached, cached for `ttl` seconds on success. */
 async function cgCached(env, ctx, path, params = new URLSearchParams(), ttl = 30) {
   params.sort()
   const qs = params.toString()
+  const memKey = `${path}?${qs}`
+  const m = memCache.get(memKey)
+  if (m && m.exp > Date.now()) return { status: m.status, body: m.body, cache: 'HIT-MEM' }
   const cache = caches.default
   const cacheKey = new Request(`https://cache.dallopay.local/${path}?${qs}`)
   const hit = await cache.match(cacheKey)
-  if (hit) return { status: hit.status, body: await hit.text(), cache: 'HIT' }
-  const upstream = await fetch(`${CG_BASE}/${path}${qs ? `?${qs}` : ''}`, {
-    headers: { [CG_HEADER]: env.COINGECKO_API_KEY, accept: 'application/json' },
+  if (hit) {
+    const body = await hit.text()
+    memPut(memKey, hit.status, body, ttl)
+    return { status: hit.status, body, cache: 'HIT' }
+  }
+  const { base, header } = cgPlan(env)
+  const upstream = await fetch(`${base}/${path}${qs ? `?${qs}` : ''}`, {
+    headers: { [header]: env.COINGECKO_API_KEY, accept: 'application/json' },
     signal: AbortSignal.timeout(6000),
   })
   const body = await upstream.text()
   if (upstream.ok) {
+    memPut(memKey, upstream.status, body, ttl)
     const stored = new Response(body, { headers: { 'content-type': 'application/json', 'cache-control': `public, max-age=${ttl}` } })
     ctx.waitUntil(cache.put(cacheKey, stored))
   }
   return { status: upstream.status, body, cache: 'MISS' }
+}
+
+function memPut(key, status, body, ttl) {
+  if (memCache.size >= MEM_MAX) memCache.delete(memCache.keys().next().value)
+  memCache.set(key, { status, body, exp: Date.now() + ttl * 1000 })
 }
 
 /* ---------------- Rug-Pull Circuit Breaker ---------------- */
@@ -218,8 +246,9 @@ async function guardRoute(env, ctx, mint, amountRaw, network = 'solana', recipie
       ['market', base, 30],
       ['info', `${base}/info`, 300],
       ['pools', `${base}/pools`, 60],
-      ['holders', `${base}/top_holders`, 300], // Analyst endpoint
     ]
+    // top_holders is Analyst-only; on another plan the scorer uses /info's holder distribution.
+    if (cgPlan(env).name === 'analyst') calls.push(['holders', `${base}/top_holders`, 300])
     const settled = await Promise.allSettled(calls.map(([, path, ttl]) => cgCached(env, ctx, path, new URLSearchParams(path.endsWith('top_holders') ? { holders: '10' } : {}), ttl)))
     const raw = {}
     settled.forEach((r, i) => {
@@ -262,7 +291,7 @@ async function guardRoute(env, ctx, mint, amountRaw, network = 'solana', recipie
     payment: { network: 'solana', token_address: mint, amount_usd: amountUsd, recipient: recipient ?? null },
     deeplink: `dallopay://guard?mint=${mint}&amount_usd=${amountUsd}`,
     secondOpinion: agent,
-    data: { provider: 'CoinGecko API', attribution: 'Powered by CoinGecko API — https://www.coingecko.com/en/api', plan: 'analyst', sources },
+    data: { provider: 'CoinGecko API', attribution: 'Powered by CoinGecko API — https://www.coingecko.com/en/api', plan: cgPlan(env).name, sources },
     latencyMs: Date.now() - started,
     decidedAt: new Date().toISOString(),
   })
@@ -281,7 +310,7 @@ function policy(env) {
       guard: 'dallopay://guard?mint=<spl mint>&amount_usd=<usd>',
     },
     secondOpinion: { service: 'dallopay-coingecko-agent', linked: Boolean(env.GUARD_AGENT_URL), contract: 'GET {GUARD_AGENT_URL}/api/risk -> {verdict, safety_score, blocks}' },
-    data: { provider: 'CoinGecko API', attribution: 'https://www.coingecko.com/en/api', plan: 'analyst', demoFallback: false },
+    data: { provider: 'CoinGecko API', attribution: 'https://www.coingecko.com/en/api', plan: cgPlan(env).name, runtimeFallback: false },
   })
 }
 
@@ -354,15 +383,23 @@ async function verifySeeker(request, env) {
   // A dedicated RPC (secret) first; public endpoints as fallbacks (some block datacenter IPs).
   let mints
   let lastErr
-  for (const endpoint of mainnetRpcChain(env)) {
-    try {
-      const tokens = await getSeekerGenesisTokens(createSolanaRpc(endpoint), toAddress(address), {
-        abortSignal: AbortSignal.timeout(RPC_TIMEOUT_MS),
-      })
-      mints = tokens.map((t) => String(t.mint))
-      break
-    } catch (e) {
-      lastErr = e
+  outer: for (const endpoint of mainnetRpcChain(env)) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const tokens = await getSeekerGenesisTokens(createSolanaRpc(endpoint), toAddress(address), {
+          abortSignal: AbortSignal.timeout(RPC_TIMEOUT_MS),
+        })
+        mints = tokens.map((t) => String(t.mint))
+        break outer
+      } catch (e) {
+        lastErr = e
+        // one short retry when the node says "too many requests" (shared egress IPs)
+        if (attempt === 0 && /429|Too%20Many|Too Many/i.test(String(e?.message ?? e) + JSON.stringify(e?.context ?? {}))) {
+          await new Promise((r) => setTimeout(r, 600))
+          continue
+        }
+        break
+      }
     }
   }
   // An RPC outage must not read as "you do not own a Seeker"

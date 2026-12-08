@@ -6,9 +6,13 @@ workers_dev = true
 
 [vars]
 SIWS_DOMAIN = "dallopay.app"
+# CoinGecko plan of the key in COINGECKO_API_KEY. Default (unset) = "analyst" -> pro-api.coingecko.com.
+# The hosted proxy runs on a Demo key until an Analyst key is issued; delete this line after
+# `wrangler secret put COINGECKO_API_KEY` with the Analyst key. There is no runtime fallback.
+COINGECKO_PLAN = "demo"
 
 # Secrets (never committed):
 #   npx wrangler secret put SIWS_SECRET
-#   npx wrangler secret put COINGECKO_API_KEY        (CoinGecko Analyst key, pro-api; no Demo fallback)
+#   npx wrangler secret put COINGECKO_API_KEY        (Analyst key by default; must match COINGECKO_PLAN)
 #   npx wrangler secret put SOLANA_MAINNET_RPC_URL   (one URL or a comma-separated list, e.g. Helius,QuickNode)
 # Optional var: GUARD_AGENT_URL = "https://<dallopay-coingecko-agent host>"  (second-opinion guard)

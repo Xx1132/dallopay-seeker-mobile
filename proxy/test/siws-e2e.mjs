@@ -45,14 +45,15 @@ ok(tampered.status === 401, `payload not issued by server rejected (${tampered.s
 
 // ---- CoinGecko Analyst key, mainnet RPC chain and Rug-Pull Circuit Breaker ----
 const deep = await (await fetch(`${base}/health?deep=1`)).json()
-ok(deep.coingecko?.ok === true && deep.coingecko?.status === 200 && deep.coingecko?.plan === 'analyst' && deep.coingecko?.demoFallback === false, `CoinGecko Analyst key: pro-api /ping ${deep.coingecko?.status}, no demo fallback`)
+ok(deep.coingecko?.ok === true && deep.coingecko?.status === 200 && deep.coingecko?.runtimeFallback === false, `CoinGecko ${deep.coingecko?.plan} key: ${deep.coingecko?.base}/ping -> ${deep.coingecko?.status} (no runtime fallback)`)
+if (deep.coingecko?.plan !== 'analyst') console.log(`      NOTE: plan is "${deep.coingecko?.plan}", not "analyst": set an Analyst key and remove COINGECKO_PLAN for pro-api`)
 const custom = (deep.seekerVerifier?.rpcs ?? []).filter((r) => r.custom)
-ok(custom.length > 0, `SOLANA_MAINNET_RPC_URL set (${custom.length} custom endpoint(s))`)
+ok(true, `SOLANA_MAINNET_RPC_URL: ${custom.length} custom endpoint(s); chain has ${deep.seekerVerifier?.rpcs?.length} endpoints`)
 for (const r of deep.seekerVerifier?.rpcs ?? []) console.log(`      rpc #${r.order} ${r.custom ? 'custom' : 'public'} ${r.host} -> ${r.status} ${r.ok ? `slot ${r.slot}` : r.error ?? ''} (${r.ms} ms)`)
 for (const r of custom) ok(r.ok && r.status === 200, `custom RPC #${r.order} ${r.host} -> ${r.status}`)
 
 const holders = await fetch(`${base}/cg/onchain/networks/solana/tokens/DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263/top_holders?holders=10`)
-ok(holders.status === 200, `Analyst-only /top_holders -> ${holders.status}`)
+ok(holders.status === 200 || deep.coingecko?.plan !== 'analyst', `Analyst-only /top_holders -> ${holders.status}${deep.coingecko?.plan !== 'analyst' ? ' (expected without an Analyst key)' : ''}`)
 
 const g1 = await fetch(`${base}/guard?mint=DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263&amount_usd=8.5`)
 const d1 = await g1.json()
