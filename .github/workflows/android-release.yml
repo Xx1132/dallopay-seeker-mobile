@@ -28,8 +28,8 @@ jobs:
       - name: Install dependencies
         run: npm ci || npm install --no-audit --no-fund
 
-      - name: Typecheck & lint
-        run: npx tsc --noEmit && npx expo lint
+      - name: Typecheck, lint & tests
+        run: npx tsc --noEmit && npx expo lint && npm test
 
       - name: Expo prebuild (Android)
         run: CI=1 npx expo prebuild -p android --clean
@@ -38,10 +38,10 @@ jobs:
         working-directory: android
         run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64 --no-daemon 2>&1 | tee ../build-release.log
 
-      - name: Verify no CoinGecko key in the bundle
+      - name: Verify no CoinGecko key anywhere in the APK
         run: |
           APK=android/app/build/outputs/apk/release/app-release.apk
-          unzip -p "$APK" assets/index.android.bundle | grep -c "x-cg-pro-api-key" && exit 1 || echo "OK: no CoinGecko key header in APK bundle"
+          bash scripts/scan-apk-secrets.sh "$APK" apk-key-scan.txt
           ls -la "$APK"
           cp "$APK" dallopay-seeker-${{ github.ref_name }}.apk
           cp "$APK" dallopay-seeker.apk
@@ -52,6 +52,7 @@ jobs:
           path: |
             dallopay-seeker-*.apk
             build-release.log
+            apk-key-scan.txt
 
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
@@ -61,8 +62,9 @@ jobs:
           body: |
             Release APK for the Solana Mobile × CoinGecko Seeker Mobile Apps track (built 2026-12 from this repo by GitHub Actions).
             Install: `adb install dallopay-seeker.apk` — test with the MWA fakewallet on Devnet. See README.
-            New in this build: Seeker chain core - SGT VIP gate (0% fee + priority settlement after SIWS + mainnet SGT check), Pay-With-Any-Token to exact USDC (Jupiter ExactOut + Solana Pay reference, mainnet dry-run), Android BiometricPrompt before MWA signing, plus the fail-closed Rug-Pull Circuit Breaker.
+            New in v1.3: pay .skr (AllDomains) and .sol (SNS) names, resolved on Solana mainnet in the recipient field and in scanned QR / NFC payloads; on-device notifications (payment confirmed, payment received at the POS, target-rate alert with a 15-min background check) that open Pay-With-Anything when tapped; POS haptics + chimes and an offline banner; Connect & Sign that explains a missing wallet, a cancel or a timeout instead of failing; a Solana dApp Store publishing package (publishing/). The APK was string-scanned for CoinGecko keys, headers and hosts: see apk-key-scan.txt.
           files: |
             dallopay-seeker.apk
             dallopay-seeker-${{ github.ref_name }}.apk
             build-release.log
+            apk-key-scan.txt

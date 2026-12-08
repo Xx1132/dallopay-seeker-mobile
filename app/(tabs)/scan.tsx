@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { CameraView, useCameraPermissions } from 'expo-camera'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
-import * as Haptics from 'expo-haptics'
+import { posFeedback } from '@/lib/feedback'
 import * as Clipboard from 'expo-clipboard'
 import { Button, Card, Chip, H1, Row, Sub } from '@/components/ui'
 import { C, R } from '@/constants/theme'
@@ -54,9 +54,10 @@ export default function ScanScreen() {
       return
     }
     lock.current = true
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {})
+    posFeedback('scan')
     setMsg(null)
     if (r.kind === 'payment') router.push({ pathname: '/pay', params: requestToParams(r.request) })
+    else if (r.kind === 'recipient') router.push({ pathname: '/send', params: { to: r.name } })
     else router.push({ pathname: '/check', params: { mint: r.mint } })
     setTimeout(() => (lock.current = false), 1500)
   }
@@ -81,7 +82,7 @@ export default function ScanScreen() {
           <H1>Scan & Pay</H1>
           <Chip text="Camera · NFC" icon="phone-portrait" color={C.green} />
         </Row>
-        <Sub>Scan a DalloPay merchant QR (priced in KRW/USD), a Solana Pay QR, or any token address to safety-check it.</Sub>
+        <Sub>Scan a DalloPay merchant QR (priced in KRW/USD), a Solana Pay QR, a .skr / .sol name, or any token address to safety-check it.</Sub>
 
         <View style={styles.cameraWrap}>
           {perm?.granted && focused ? (
@@ -136,7 +137,7 @@ export default function ScanScreen() {
             <TextInput
               value={manual}
               onChangeText={setManual}
-              placeholder="Paste a dallopay:// link or token address"
+              placeholder="dallopay:// link, name.skr, or token address"
               placeholderTextColor={C.dim}
               autoCapitalize="none"
               autoCorrect={false}

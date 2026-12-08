@@ -4,7 +4,6 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { LinearGradient } from 'expo-linear-gradient'
-import * as Haptics from 'expo-haptics'
 import { useQuery } from '@tanstack/react-query'
 import { LAMPORTS_PER_SOL, PublicKey } from '@solana/web3.js'
 import { useMobileWallet } from '@wallet-ui/react-native-web3js'
@@ -24,6 +23,12 @@ import { PayAsset, parseScanned } from '@/lib/payment-request'
 import { fmtCompact, priceImpact } from '@/lib/safety'
 import { fmtCrypto, fmtFiat, fmtPct, short } from '@/lib/format'
 import { useNetwork } from '@/features/network/use-network'
+import { recipientAddress, useRecipient } from '@/hooks/use-recipient'
+import { RecipientLine } from '@/components/recipient-line'
+import { notifyPaymentConfirmed } from '@/lib/notify'
+import { posFeedback } from '@/lib/feedback'
+import { describeWalletError, WalletHelp } from '@/components/wallet-help'
+import { useOnline } from '@/hooks/use-online'
 
 const QUOTE_TTL = 30
 
@@ -39,12 +44,17 @@ export default function PayScreen() {
     return parseScanned(`dallopay://pay?${q}`)
   }, [params])
   const request = parsed.kind === 'payment' ? parsed.request : null
+  // `.skr` / `.sol` names resolve on mainnet before anything can be signed
+  const recipient = useRecipient(request?.to)
+  const payTo = recipientAddress(recipient)
+  const online = useOnline()
 
   const [asset, setAsset] = useState<PayAsset>(request?.asset ?? 'SOL')
   const [lockedAt, setLockedAt] = useState(() => Date.now())
   const [now, setNow] = useState(() => Date.now())
   const [step, setStep] = useState<'review' | 'biometric' | 'signing' | 'confirming' | 'done'>('review')
-  const [reference, setReference] = useState(() => newReference())
+  // a merchant-chosen reference (POS mode) is kept, so the merchant's phone can watch for it
+  const [reference, setReference] = useState(() => (request?.reference ? new PublicKey(request.reference) : newReference()))
   const [bio, setBio] = useState<BiometricResult | null>(null)
   const [paid, setPaid] = useState<{ asset: PayAsset; amount: number; feeUnits: bigint; settledUsdc: boolean } | null>(null)
   const [refFound, setRefFound] = useState<'idle' | 'checking' | 'found' | 'missing'>('idle')
@@ -118,7 +128,7 @@ export default function PayScreen() {
     setBlockOpen(true)
   }
   useEffect(() => {
-    if (blockSeen) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {})
+    if (blockSeen) posFeedback('blocked')
   }, [blockSeen])
 
   const liquidity = useQuery({
@@ -145,13 +155,13 @@ export default function PayScreen() {
   const usdcQuote = useMemo(() => quoteFor('USDC'), [request, prices.data, lockedAt]) // eslint-disable-line react-hooks/exhaustive-deps
   const settle = useQuery({
     queryKey: ['settle', payWith?.mint, usdcQuote?.baseUnits.toString(), vip, reference.toBase58()],
-    enabled: !!payWith && decision?.verdict === 'ALLOW' && !!usdcQuote,
+    enabled: !!payWith && decision?.verdict === 'ALLOW' && !!usdcQuote && !!payTo,
     queryFn: () =>
       buildSettlement({
         input: payWith!.mint,
         usdc: Number(usdcQuote!.baseUnits) / 1e6,
-        payer: account?.address.toBase58() ?? request!.to,
-        merchant: request!.to,
+        payer: account?.address.toBase58() ?? payTo!,
+        merchant: payTo!,
         reference: reference.toBase58(),
         vip,
         memo: `DalloPay|${request!.memo ?? 'payment'}|ref=${reference.toBase58().slice(0, 8)}`,
@@ -184,6 +194,15 @@ export default function PayScreen() {
     const a = override ?? (payWith ? settleAsset : asset)
     const q = override ? quoteFor(override) : payWith ? settleQuote : quote
     if (!request || !q) return
+    if (!payTo) {
+      setErr(Object.assign(new Error(recipient.state === 'failed' ? `${recipient.name}: ${recipient.error.message}` : 'Recipient is not resolved yet'), { name: 'AppError' }))
+      return
+    }
+    if (online === false) {
+      setErr(Object.assign(new Error('You are offline. Nothing was signed; reconnect and try again.'), { name: 'AppError' }))
+      posFeedback('offline')
+      return
+    }
     // Fail-closed: a guarded token may only be paid after an ALLOW verdict.
     if (!override && blocked) {
       setBlockOpen(true)
@@ -193,10 +212,10 @@ export default function PayScreen() {
     try {
       // 1) Circuit Breaker passed (above)  2) Android BiometricPrompt  3) Mobile Wallet Adapter signature
       setStep('biometric')
-      const b = await biometricGate(`Pay ${request.currency === 'token' ? fmtCrypto(request.amount, a) : fmtFiat(request.amount, request.currency)} to ${request.label || short(request.to)}`)
+      const b = await biometricGate(`Pay ${request.currency === 'token' ? fmtCrypto(request.amount, a) : fmtFiat(request.amount, request.currency)} to ${request.label || (recipient.state === 'resolved' ? recipient.name : short(payTo))}`)
       setBio(b)
       if (!b.ok) {
-        setErr(new Error(b.reason))
+        setErr(Object.assign(new Error(b.reason), { name: 'BiometricError' }))
         setStep('review')
         return
       }
@@ -220,7 +239,7 @@ export default function PayScreen() {
       const { tx, minContextSlot, latestBlockhash } = await buildPaymentTx({
         connection,
         payer: payer!,
-        to: new PublicKey(request.to),
+        to: new PublicKey(payTo),
         quote: q,
         memo,
         reference,
@@ -234,8 +253,8 @@ export default function PayScreen() {
       await addPayment({
         signature,
         ts: Date.now(),
-        merchant: request.to,
-        label: request.label,
+        merchant: payTo,
+        label: request.label || (recipient.state === 'resolved' ? recipient.name : undefined),
         fiatAmount: request.amount,
         currency: request.currency,
         asset: a,
@@ -243,13 +262,19 @@ export default function PayScreen() {
         usdPriceAtPay: q.usdPrice,
         cluster: selectedNetwork.id,
       })
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {})
+      posFeedback('paid')
+      notifyPaymentConfirmed({
+        amountLabel: request.currency === 'token' ? fmtCrypto(request.amount, a) : fmtFiat(request.amount, request.currency),
+        to: request.label || (recipient.state === 'resolved' ? recipient.name : short(payTo)),
+        crypto: fmtCrypto(q.cryptoAmount, a),
+        signature,
+      }).catch(() => {})
       setPaid({ asset: a, amount: q.cryptoAmount, feeUnits: fee, settledUsdc: a === 'USDC' })
       setStep('done')
     } catch (e) {
       setErr(e)
       setStep('review')
-      setReference(newReference())
+      if (!request.reference) setReference(newReference())
     }
   }
 
@@ -283,7 +308,7 @@ export default function PayScreen() {
           <Text style={{ color: C.text, fontSize: 30, fontWeight: '900' }}>Paid {fmtFiat(request.amount, request.currency)}</Text>
           <Sub style={{ textAlign: 'center' }}>
             {paid.settledUsdc ? 'Merchant settled in exactly ' : ''}
-            {fmtCrypto(paid.amount, paid.asset)} sent to {request.label || short(request.to)} on Solana {selectedNetwork.label}
+            {fmtCrypto(paid.amount, paid.asset)} sent to {request.label || (recipient.state === 'resolved' ? recipient.name : short(payTo ?? request.to))} on Solana {selectedNetwork.label}
           </Sub>
           <Row style={{ gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
             {vip ? <Chip text="SGT VIP · 0% fee · priority" icon="ribbon" color={C.green} /> : <Chip text={`fee ${fmtCrypto(Number(paid.feeUnits) / 10 ** (paid.asset === 'SOL' ? 9 : 6), paid.asset)}`} color={C.sub} />}
@@ -327,7 +352,7 @@ export default function PayScreen() {
             </View>
             <View style={{ flex: 1 }}>
               <Text style={{ color: C.text, fontWeight: '800', fontSize: 16 }}>{request.label || 'Merchant'}</Text>
-              <Text style={{ color: C.sub, fontFamily: 'monospace', fontSize: 12 }}>{short(request.to, 6)}</Text>
+              <RecipientLine recipient={recipient} />
             </View>
           </Row>
           <Label style={{ marginTop: 10 }}>Amount due</Label>
@@ -478,7 +503,8 @@ export default function PayScreen() {
           )}
         </Card>
 
-        <ErrorNote error={err} />
+        {err && describeWalletError(err).kind !== 'other' ? <WalletHelp error={err} onRetry={() => pay()} /> : <ErrorNote error={err} />}
+        {online === false ? <ErrorNote error={new Error('Offline: quotes are paused and nothing can be signed until you reconnect.')} /> : null}
 
         <Button
           testID="pay"
@@ -495,13 +521,17 @@ export default function PayScreen() {
                     : 'Checking token safety…'
                   : payWith && (payInUi || decision?.tokenAmount)
                     ? `Pay ${fmtCompact(payInUi ?? decision!.tokenAmount!)} ${paySymbol} → USDC`
-                    : account
+                    : !payTo
+                      ? recipient.state === 'failed'
+                        ? `${recipient.name} did not resolve`
+                        : 'Resolving recipient…'
+                      : account
                       ? `Pay ${quote ? fmtCrypto(quote.cryptoAmount, asset) : ''}`
                       : 'Connect & Pay'
           }
           icon="flash"
           loading={step === 'biometric' || step === 'signing' || step === 'confirming'}
-          disabled={!settleQuote || (!payWith && insufficient) || (!!payWith && guard.isLoading)}
+          disabled={!settleQuote || !payTo || online === false || (!payWith && insufficient) || (!!payWith && guard.isLoading)}
           onPress={() => pay()}
         />
         <Sub style={{ textAlign: 'center', fontSize: 11 }}>Circuit Breaker → BiometricPrompt → signAndSendTransactions (MWA) · Solana Pay reference + memo on-chain</Sub>

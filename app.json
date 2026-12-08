@@ -2,8 +2,8 @@
   "expo": {
     "name": "DalloPay Seeker",
     "slug": "dallopay-seeker-mobile",
-    "description": "Scan, Check & Tap-to-Pay on Solana. Pay KRW/USD-priced merchant QR codes and NFC tags with SOL or USDC at live CoinGecko rates, and safety-check any SPL token before you buy. Pay with any token behind a fail-closed Rug-Pull Circuit Breaker.",
-    "version": "1.2.0",
+    "description": "Scan, Check & Tap-to-Pay on Solana. Pay KRW/USD-priced merchant QR codes, NFC tags and .skr / .sol names with SOL or USDC at live CoinGecko rates, safety-check any SPL token before you buy, and get rate and payment alerts. Pay with any token behind a fail-closed Rug-Pull Circuit Breaker.",
+    "version": "1.3.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "dallopay",
@@ -16,7 +16,7 @@
     },
     "android": {
       "package": "app.dallopay.seeker",
-      "versionCode": 3,
+      "versionCode": 4,
       "adaptiveIcon": {
         "backgroundColor": "#070B14",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -86,7 +86,25 @@
         }
       ],
       "expo-build-properties",
-      "./plugins/with-nfc-tap-to-pay"
+      "./plugins/with-nfc-tap-to-pay",
+      [
+        "expo-audio",
+        {
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false,
+          "microphonePermission": false
+        }
+      ],
+      "expo-background-task",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/notification-icon.png",
+          "color": "#14F195",
+          "defaultChannel": "payments"
+        }
+      ],
+      "./plugins/with-mwa-queries"
     ],
     "experiments": {
       "reactCompiler": true,

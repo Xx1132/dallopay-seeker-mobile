@@ -20,6 +20,7 @@ import { AppConfig } from '@/constants/app-config'
 import { readSgtMints } from '@/lib/sgt'
 import { isVip, useVipPass } from '@/lib/vip'
 import { FEE_POLICY } from '@/lib/settle'
+import { describeWalletError, WalletHelp } from '@/components/wallet-help'
 
 const ASSETS = [
   { id: 'solana', sym: 'SOL', name: 'Solana', color: C.purple },
@@ -161,8 +162,9 @@ export default function HomeScreen() {
               <Sub style={{ color: '#B9B2E0', fontSize: 12 }}>Seeker Wallet, Phantom, Solflare or the MWA Fake Wallet — via Mobile Wallet Adapter.</Sub>
             </>
           )}
+          <Button testID="open-send" title="Send to name.skr / .sol" icon="at" variant="dark" onPress={() => router.push('/send')} />
         </LinearGradient>
-        <ErrorNote error={err} />
+        {err && describeWalletError(err).kind !== 'other' ? <WalletHelp error={err} onRetry={() => run('connect', connect)} /> : <ErrorNote error={err} />}
 
         {/* Seeker Genesis Token */}
         <Card>

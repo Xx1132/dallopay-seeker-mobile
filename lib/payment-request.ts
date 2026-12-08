@@ -7,6 +7,10 @@
  *
  * The amount is in FIAT (KRW / USD). The customer's phone converts it to SOL / USDC at the live
  * CoinGecko rate at the moment of payment. Solana Pay `solana:` URLs are accepted too.
+ *
+ * `to` may be a Solana name instead of an address: `to=seoulcoffee.skr` (AllDomains) or `to=shop.sol`
+ * (SNS). The Pay screen resolves it on mainnet before any quote, shows the name next to the address it
+ * resolved to, and pays that address. A name that does not resolve blocks the payment.
  */
 import { PublicKey } from '@solana/web3.js'
 import type { Fiat } from './coingecko'
@@ -14,6 +18,7 @@ import type { Fiat } from './coingecko'
 export type PayAsset = 'SOL' | 'USDC'
 
 export type PaymentRequest = {
+  /** base58 address, or a domain (`name.skr`, `name.sol`) still to be resolved */
   to: string
   amount: number
   currency: Fiat | 'token'
@@ -24,12 +29,25 @@ export type PaymentRequest = {
   token?: string
   /** Pay-With-Anything: SPL mint the customer wants to pay with (guarded by the Circuit Breaker) */
   paywith?: string
+  /** Solana Pay reference key chosen by the merchant, so the merchant's phone can see the payment land */
+  reference?: string
 }
 
 export type Scanned =
   | { kind: 'payment'; request: PaymentRequest }
   | { kind: 'token'; mint: string }
+  /** a bare `name.skr` / `name.sol`: who to pay, amount still to be entered */
+  | { kind: 'recipient'; name: string }
   | { kind: 'invalid'; reason: string }
+
+/** `name.skr`, `name.sol`, … (same rule as lib/domains.ts isDomain) */
+export function isDomainName(s: string): boolean {
+  return /^[a-z0-9][a-z0-9_-]{0,62}\.[a-z0-9]{2,15}$/i.test(s.trim())
+}
+
+function isRecipient(s: string | undefined): s is string {
+  return !!s && (isPublicKey(s) || isDomainName(s))
+}
 
 export function isPublicKey(s: string): boolean {
   try {
@@ -58,14 +76,14 @@ export function parseScanned(raw: string): Scanned {
   if (m) {
     const p = parseQuery(m[1] ?? '')
     const amount = Number(p.amount)
-    if (!p.to || !isPublicKey(p.to)) return { kind: 'invalid', reason: 'Merchant address is missing or invalid' }
+    if (!isRecipient(p.to)) return { kind: 'invalid', reason: 'Merchant address is missing or invalid' }
     if (!Number.isFinite(amount) || amount <= 0) return { kind: 'invalid', reason: 'Amount is missing' }
     const currency = (p.currency ?? 'krw').toLowerCase()
     const asset = (p.asset ?? 'SOL').toUpperCase()
     return {
       kind: 'payment',
       request: {
-        to: p.to,
+        to: isDomainName(p.to) ? p.to.toLowerCase() : p.to,
         amount,
         currency: currency === 'usd' ? 'usd' : currency === 'krw' ? 'krw' : 'krw',
         asset: asset === 'USDC' ? 'USDC' : 'SOL',
@@ -73,32 +91,37 @@ export function parseScanned(raw: string): Scanned {
         memo: p.memo,
         token: p.token && isPublicKey(p.token) ? p.token : undefined,
         paywith: p.paywith && isPublicKey(p.paywith) ? p.paywith : undefined,
+        reference: p.reference && isPublicKey(p.reference) ? p.reference : undefined,
       },
     }
   }
 
   // Solana Pay transfer request: solana:<recipient>?amount=<token units>&spl-token=<mint>&label=&memo=
-  const sp = text.match(/^solana:([1-9A-HJ-NP-Za-km-z]{32,44})\??(.*)$/)
-  if (sp) {
+  const sp = text.match(/^solana:([1-9A-HJ-NP-Za-km-z]{32,44}|[a-z0-9][a-z0-9_-]{0,62}\.[a-z0-9]{2,15})\??(.*)$/i)
+  if (sp && isRecipient(sp[1])) {
     const p = parseQuery(sp[2] ?? '')
     const amount = Number(p.amount ?? 0)
     return {
       kind: 'payment',
       request: {
-        to: sp[1],
+        to: isDomainName(sp[1]) ? sp[1].toLowerCase() : sp[1],
         amount: amount > 0 ? amount : 0.01,
         currency: 'token',
         asset: p['spl-token'] ? 'USDC' : 'SOL',
         label: p.label,
         memo: p.memo,
+        reference: p.reference && isPublicKey(p.reference) ? p.reference : undefined,
       },
     }
   }
 
+  // Bare name => who to pay (amount entered on the Send screen)
+  if (isDomainName(text)) return { kind: 'recipient', name: text.toLowerCase() }
+
   // Bare address => "Scan before you buy" token check
   if (/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(text) && isPublicKey(text)) return { kind: 'token', mint: text }
 
-  return { kind: 'invalid', reason: 'Not a DalloPay, Solana Pay or token-address QR' }
+  return { kind: 'invalid', reason: 'Not a DalloPay or Solana Pay QR, a token address, or a .skr / .sol name' }
 }
 
 export function buildPaymentUrl(r: PaymentRequest): string {
@@ -111,6 +134,7 @@ export function buildPaymentUrl(r: PaymentRequest): string {
   if (r.memo) q.set('memo', r.memo)
   if (r.token) q.set('token', r.token)
   if (r.paywith) q.set('paywith', r.paywith)
+  if (r.reference) q.set('reference', r.reference)
   return `dallopay://pay?${q.toString()}`
 }
 
@@ -120,5 +144,6 @@ export function requestToParams(r: PaymentRequest): Record<string, string> {
   if (r.memo) o.memo = r.memo
   if (r.token) o.token = r.token
   if (r.paywith) o.paywith = r.paywith
+  if (r.reference) o.reference = r.reference
   return o
 }
