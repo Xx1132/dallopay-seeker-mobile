@@ -1,0 +1,58 @@
+# DalloPay Seeker v1.4.0 APK: secret scan and launch check (2026-12-12)
+
+Release: https://github.com/Xx1132/dallopay-seeker-mobile/releases/tag/v1.4.0
+Built by GitHub Actions run 48927605146 from tag v1.4.0 (commit 891d121): tsc, expo lint, npm test,
+expo prebuild, gradlew assembleRelease (BUILD SUCCESSFUL), key scan, launch smoke test, then release.
+
+## CI scan (release asset apk-key-scan.txt)
+APK: app-release.apk  sha256: d2d07cd08c3649e9b770d5cb8cbbdaaf70af2b9094c82dfea3d07eebffc3d9bb
+files scanned: 1509  bytes: 140493088
+scanned at: 2026-12-12T04:28:29Z
+clean  CG-[A-Za-z0-9]{20,}
+clean  x-cg-pro-api-key
+clean  x-cg-demo-api-key
+clean  pro-api\.coingecko\.com
+clean  //api\.coingecko\.com
+clean  COINGECKO_API_KEY
+ok     proxy host present (all CoinGecko calls go through it)
+
+## Re-scan of the downloaded release asset (scripts/scan-apk-secrets.sh, Windows host)
+APK: dallopay-seeker.apk  sha256: d2d07cd08c3649e9b770d5cb8cbbdaaf70af2b9094c82dfea3d07eebffc3d9bb
+files scanned: 1432  bytes: 140426417
+scanned at: 2026-12-12T04:33:16Z
+clean  CG-[A-Za-z0-9]{20,}
+clean  x-cg-pro-api-key
+clean  x-cg-demo-api-key
+clean  pro-api\.coingecko\.com
+clean  //api\.coingecko\.com
+clean  COINGECKO_API_KEY
+ok     proxy host present (all CoinGecko calls go through it)
+Result: 0 CoinGecko keys, key headers, direct API hosts or secret names anywhere in the APK.
+
+## v1.4 code in the Hermes bundle (assets/index.android.bundle, byte search, count)
+Best way to pay: 1
+guard/batch: 1
+Powered by CoinGecko API: 1
+utm_source=dallopay-seeker: 1
+Mainnet wallet: 1
+token-recommendations: 1
+Your tokens · ranked for this bill (UTF-16, non-ASCII string): 1
+
+## Package (aapt2 dump badging)
+package: app.dallopay.seeker  versionCode 5  versionName 1.4.0
+permissions: CAMERA, INTERNET, MODIFY_AUDIO_SETTINGS, NFC, USE_BIOMETRIC, USE_FINGERPRINT, READ_EXTERNAL_STORAGE (max SDK 32), …
+ABIs: arm64-v8a armeabi-v7a x86_64
+
+## Launch smoke test (release asset launch-smoke.txt, GitHub Actions Android 14 emulator)
+apk: dallopay-seeker.apk
+android: 14
+front after 30 s:     topResumedActivity=ActivityRecord{3b979f9 u0 app.dallopay.seeker/.MainActivity t8}
+PASS: app running, no crash
+
+## Signing (apksigner verify --print-certs, v2 scheme)
+V2 Signer: certificate DN: CN=Android Debug, OU=Android, O=Unknown, L=Unknown, ST=Unknown, C=US
+V2 Signer: certificate SHA-256 digest: fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c
+Same key as v1.3.0: Expo's debug keystore, because the repository has no ANDROID_KEYSTORE_BASE64 secret yet.
+Fine to install for judging; the dApp Store needs the publisher's own upload key (publishing/README.md):
+set ANDROID_KEYSTORE_BASE64, ANDROID_KEY_ALIAS, ANDROID_KEYSTORE_PASSWORD and ANDROID_KEY_PASSWORD as
+repository secrets and re-run the release workflow on the tag.
