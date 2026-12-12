@@ -1,6 +1,6 @@
 # DalloPay Seeker: Superteam Earn submission
 
-Copy each block into the matching field of the Superteam Earn form.
+**Short paste-ready version (five form fields): [`SUBMISSION.md`](../SUBMISSION.md).** Copy each block into the matching field of the Superteam Earn form.
 
 ## Links
 
@@ -9,8 +9,8 @@ Copy each block into the matching field of the Superteam Earn form.
 | **APK (direct download, v1.4.0)** | https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.4.0/dallopay-seeker.apk (launch smoke-tested on an Android 14 emulator before release; [APK key scan: 0 CoinGecko keys](https://github.com/Xx1132/dallopay-seeker-mobile/blob/main/docs/apk-scan-v1.4.0.txt)) |
 | **Demo video v1.4 (real Android 14 emulator, 2:55)** | https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.4.0/demo-video.mp4 (also `docs/demo-video.mp4`, subtitles `docs/demo-video.srt`) |
 | **Seeker checks (live, 2026-12-12)** | https://github.com/Xx1132/dallopay-seeker-mobile/blob/main/docs/seeker-verification-v1.4.0.txt (SGT on a real holder, SKR, `.skr`, wallet ranking on a real Seeker wallet, dApp Store package) |
-| **Deck (10 slides)** | https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.3.0/dallopay-seeker-v1.3-deck.pdf (also `docs/deck/`) |
-| **Earlier demo video v1.3 (2:48)** | https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.3.0/demo-video.mp4 (also `docs/demo-video-v1.3.mp4`) |
+| **Deck (10 slides)** | https://github.com/Xx1132/dallopay-seeker-mobile/raw/main/docs/deck/dallopay-seeker-v1.3-deck.pdf (slides in `docs/deck/`) |
+| **Earlier demo video v1.3 (2:48)** | https://github.com/Xx1132/dallopay-seeker-mobile/raw/main/docs/demo-video-v1.3.mp4 |
 | **dApp Store package** | https://github.com/Xx1132/dallopay-seeker-mobile/tree/main/publishing |
 | **Privacy Policy / Terms** | https://github.com/Xx1132/dallopay-seeker-mobile/blob/main/docs/privacy-policy.md · https://github.com/Xx1132/dallopay-seeker-mobile/blob/main/docs/terms.md |
 | **Release page** | https://github.com/Xx1132/dallopay-seeker-mobile/releases/latest |
