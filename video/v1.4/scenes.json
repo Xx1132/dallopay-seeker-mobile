@@ -52,11 +52,11 @@
   "label": "REAL EMULATOR · NEW IN v1.4 · LIVE COINGECKO",
   "title": "Best way to pay: your tokens, ranked",
   "caption": [
-   "Checkout reads what the wallet holds and checks every token for this bill in one batch.",
-   "SAFE / CAUTION / BLOCK, sorted by safety, coverage and swap cost. The best one you can cover is Recommended.",
-   "A blocked token keeps its one-tap USDC route. Powered by CoinGecko API."
+   "Checkout reads what the wallet holds and checks every token for this bill in one batch: SAFE / CAUTION / BLOCK.",
+   "This test wallet is empty (the devnet faucet refused it), so nothing is marked Recommended; the app says why.",
+   "A funded wallet gets its safest, cheapest option Recommended. Blocked tokens keep the one-tap USDC route."
   ],
-  "say": "New in version one point four: checkout reads the tokens in your wallet and checks every one for this bill in one batch. They are ranked safe, caution or blocked, and the best one you can cover is recommended. Blocked tokens keep a one-tap USDC route."
+  "say": "New in version one point four: checkout reads your wallet's tokens and checks every one for this bill in one batch, ranked safe, caution or blocked. This test wallet is empty, so nothing is recommended; a funded wallet gets its best option marked. Blocked tokens keep a one-tap USDC route."
  },
  {
   "id": "04-rugpull",

@@ -1,25 +1,37 @@
 # Scene 4a (v1.4): "Best way to pay". record-demo.sh opens a ₩4,500 checkout; the app reads the wallet's
-# tokens, guards them all for the bill and ranks them SAFE / CAUTION / BLOCK with one Recommended.
+# tokens, guards them all for the bill and ranks them SAFE / CAUTION / BLOCK (top 4 + "Show all").
 appId: app.dallopay.seeker
 ---
 - extendedWaitUntil:
     visible: "Best way to pay"
     timeout: 45000
 - extendedWaitUntil:
-    visible: "Recommended: .*|Nothing you hold .*"
+    visible: "Recommended: .*|This wallet does not hold.*|Everything this wallet holds.*"
     timeout: 60000
 - waitForAnimationToEnd:
     timeout: 3000
 - takeScreenshot: 10-rank
+- scrollUntilVisible:
+    element: "Show all .*"
+    direction: DOWN
+    timeout: 10000
+    optional: true
+- tapOn:
+    text: "Show all .*"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2000
 - scroll
 - waitForAnimationToEnd:
     timeout: 2500
+- takeScreenshot: 10b-rank-list
+- scrollUntilVisible:
+    element: "Pay .* in USDC"
+    direction: DOWN
+    timeout: 10000
+    optional: true
 - extendedWaitUntil:
     visible: "__never__"
     timeout: 2500
     optional: true
-- takeScreenshot: 10b-rank-list
-- scroll
-- waitForAnimationToEnd:
-    timeout: 2500
 - takeScreenshot: 10c-rank-blocked
