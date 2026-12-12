@@ -1,26 +1,53 @@
 # DalloPay Seeker — Scan, Check & Tap-to-Pay on Solana
 
-> **⬇️ Download the APK:** **[dallopay-seeker.apk (v1.3.0)](https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.3.0/dallopay-seeker.apk)** · [latest](https://github.com/Xx1132/dallopay-seeker-mobile/releases/latest/download/dallopay-seeker.apk) · [All releases](https://github.com/Xx1132/dallopay-seeker-mobile/releases) · [APK key scan](docs/apk-scan-v1.3.0.txt)
->
-> **🆕 v1.3:** pay `name.skr` / `name.sol` · payment, POS and target-rate notifications that open Pay-With-Anything · POS chimes + haptics · crash-proof Connect & Sign · [Solana dApp Store package](publishing/)
->
-> **▶️ Demo video v1.3 (2:48, real Android 14 emulator, English narration + subtitles):** **[demo-video.mp4](https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.3.0/demo-video.mp4)** (also [`docs/demo-video.mp4`](docs/demo-video.mp4), subtitles [`docs/demo-video.srt`](docs/demo-video.srt)). The v1.3.0 release APK on an emulator in GitHub Actions, driven by Maestro with the official MWA fakewallet: Mobile Wallet Adapter connect and message signing, a test notification that opens Pay-With-Anything, a token launched minutes ago blocked by the Rug-Pull Circuit Breaker, paying `lorena.skr`, an NFC payment link that cold-starts the app, the merchant QR with POS waiting, and the offline banner. How it was made and what it does not show: [video/v1.3](video/v1.3/README.md).
->
-> **📑 Deck (10 slides, dallopay.com look):** [`docs/deck/dallopay-seeker-v1.3-deck.pdf`](docs/deck/dallopay-seeker-v1.3-deck.pdf) · slides as images in [`docs/deck/slides/`](docs/deck/slides) · source [`docs/deck/deck.html`](docs/deck/deck.html)
->
-> **▶️ Demo video v1.2 (2:55, 1080p, English narration + subtitles):** **[demo-video.mp4](https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.2.0/demo-video.mp4)**. It walks through the Seeker chain core with live data captured on 2026-12-08: mainnet SGT read, `/guard` ALLOW vs BLOCK, the Jupiter ExactOut quote and the mainnet `simulateTransaction` (merchant +5.000000 USDC exact). Scene labels say which scenes are live data, code paths or illustrations.
->
-> **▶️ 90-second demo (1920×1080, 60 fps, English narration + subtitles):** [`docs/demo-video-v1.2-90s.mp4`](docs/demo-video-v1.2-90s.mp4) (subtitles [`docs/demo-video-v1.2-90s.srt`](docs/demo-video-v1.2-90s.srt)). Recorded on the 390×844 web preview of the app: a ₩12,000 fiat-priced QR + NFC tag, BONK passing the Rug-Pull Circuit Breaker (100/100) with the Jupiter ExactOut mainnet dry-run (merchant gets exact USDC), the newest launch blocked fail-closed (20/100) with the safe USDC route. The web preview stands in a throwaway devnet key for Mobile Wallet Adapter (see [video/demo-90s](video/demo-90s/kit/README.md)); no payment is signed in the film.
->
-> **▶️ Earlier demo video v1.1 (2:37):** **[seeker-demo.mp4](https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.1.0/seeker-demo.mp4)** (also in [`docs/seeker-demo.mp4`](docs/seeker-demo.mp4)). Scenes come in three kinds, and each one is labelled on screen:
-> - *REAL APK SCREEN*: captures of the release APK running on an Android emulator.
-> - *MOCKUP OF v1.1 UI · LIVE /guard DATA*: the Pay-With-Anything and Circuit Breaker scenes, drawn from the v1.1 screens. Every number in them comes from the live `/guard` endpoint on 2026-12-08: BONK 100 → ALLOW, Poppy 35 → BLOCK.
-> - *ILLUSTRATED FLOW*: wallet approval, airdrop, merchant QR and payment success.
->
-> The 8 GB build host could not run the emulator and a wallet at the same time to record them.
->
-> A native Android app (Expo / React Native, **not** a WebView or PWA) for the **Solana Mobile × CoinGecko, Seeker Mobile Apps** track.
-> 🆕 **Built from scratch on 2026-12-07**, after the 2026-12-01 cutoff, with `npx solana-mobile@latest create` (template `expo-web3js-minimal`).
+<p align="center">
+  <a href="https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.4.0/dallopay-seeker.apk"><b>⬇️ Download the APK — v1.4.0</b></a>
+  &nbsp;·&nbsp; <a href="https://github.com/Xx1132/dallopay-seeker-mobile/releases/tag/v1.4.0">Release notes</a>
+  &nbsp;·&nbsp; <a href="docs/apk-scan-v1.4.0.txt">APK key scan (0 CoinGecko keys)</a>
+  &nbsp;·&nbsp; <a href="docs/seeker-verification-v1.4.0.txt">Seeker checks (live)</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.4.0/demo-video.mp4"><img src="docs/demo-poster-v1.4.jpg" width="720" alt="Demo video v1.4: a real Android 14 emulator running the v1.4.0 release APK"></a><br>
+  <b>▶️ <a href="https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.4.0/demo-video.mp4">Demo video v1.4</a></b> (2:52, real Android 14 emulator, English narration, <a href="docs/demo-video.srt">subtitles</a>) · also <a href="docs/demo-video.mp4"><code>docs/demo-video.mp4</code></a>
+</p>
+
+<table>
+  <tr>
+    <td align="center" width="25%"><img src="docs/screenshots/v1.4/1-best-way-to-pay.png" width="200" alt="Best way to pay: the wallet's tokens ranked SAFE / CAUTION / BLOCK"><br><sub><b>Best way to pay</b><br>your tokens, ranked for this bill</sub></td>
+    <td align="center" width="25%"><img src="docs/screenshots/v1.4/2-rugpull-blocked.png" width="200" alt="Rug-Pull Circuit Breaker blocking a token launched minutes ago"><br><sub><b>Circuit Breaker</b><br>a minutes-old token, blocked</sub></td>
+    <td align="center" width="25%"><img src="docs/screenshots/v1.4/3-pay-skr.png" width="200" alt="Paying lorena.skr, resolved on Solana mainnet"><br><sub><b>Pay name.skr</b><br>resolved on mainnet</sub></td>
+    <td align="center" width="25%"><img src="docs/screenshots/v1.4/4-merchant.png" width="200" alt="Merchant mode: a fiat-priced QR and NFC tag"><br><sub><b>Merchant</b><br>₩-priced QR · NFC · POS</sub></td>
+  </tr>
+</table>
+
+| Seeker feature | In DalloPay Seeker v1.4.0 | Code · proof |
+|---|---|---|
+| 🪪 **SGT** (Seeker Genesis Token) | Sign-In With Solana through MWA, then a mainnet check with the official rule (Token-2022 `TokenGroupMember` + `MetadataPointer` → group `GT22s8…`). Holders get the VIP tier: **0 % DalloPay fee + priority settlement**. If the Worker's RPC is throttled, the phone reads the SGT itself. | [`lib/sgt.ts`](lib/sgt.ts), [`proxy/src/index.js`](proxy/src/index.js) · live: SGT holder → 1 SGT, non-holder → 0 ([record](docs/seeker-verification-v1.4.0.txt)) |
+| 🪙 **SKR** | Pay with SKR behind the Circuit Breaker (live: ALLOW 60/100 for $10, graded CAUTION), SKR price and target-rate alerts, and pay **`name.skr`** (AllDomains, resolved on mainnet before signing). | [`lib/domains.ts`](lib/domains.ts), [`components/token-recommendations.tsx`](components/token-recommendations.tsx) · live: `lorena.skr` → `CFqK…NLR4` |
+| 📶 **NFC** | Tap a DalloPay tag to pay: an `NDEF_DISCOVERED` intent cold-starts the app into checkout. Merchants write a ₩/$-priced request to any NDEF sticker. | [`lib/nfc.ts`](lib/nfc.ts), [`app.json`](app.json) intent filter · in the demo video |
+| 🏪 **dApp Store Ready** | Listing, icon, banner and four 1080×2400 screenshots in [`publishing/`](publishing/), release `1.4.0` / versionCode `5` pointing at the v1.4.0 APK (signed with Expo's debug key until the publisher's upload-key secret is added: [scan record](docs/apk-scan-v1.4.0.txt)); [`publishing/check.mjs`](publishing/check.mjs) checks every portal limit. | `node publishing/check.mjs` → all ok ([record](docs/seeker-verification-v1.4.0.txt)) |
+
+Powered by CoinGecko API — every price, pool and safety score in the app comes from the [CoinGecko API](https://www.coingecko.com/en/api/?utm_source=dallopay-seeker&utm_medium=referral) through our Worker; the key never ships in the APK.
+
+---
+
+### ⭐ New in v1.4: Best way to pay
+
+After Mobile Wallet Adapter connects, checkout reads the SPL tokens the wallet holds (on the payment network, and the same address on mainnet; NFTs such as the SGT are skipped), asks the Rug-Pull Circuit Breaker about **all of them for this bill in one batch** (`POST /guard/batch`, parallel `GET /guard` as the fallback) and lists them:
+
+| Grade | Rule | What you can do |
+|---|---|---|
+| 🟢 **SAFE** | ALLOW, score ≥ 80, no red flag | pay; shows the estimated token amount and swap cost |
+| 🟡 **CAUTION** | ALLOW, but score 60–79 or a red flag the score absorbed (e.g. active mint authority) | pay, with the reasons one tap away |
+| 🔴 **BLOCK** | the guard said BLOCK, or no answer (fail-closed) | no amount; a one-tap **Pay $X in USDC** safe route |
+
+Order: grade → can the wallet cover the bill → settles without a swap (USDC, then SOL) → estimated swap cost → score. The first token that is not BLOCK and that the wallet covers is **Recommended** (USDC when it covers the bill), and a recommended USDC/SOL is preselected until the customer chooses. Code: [`lib/token-ranking.ts`](lib/token-ranking.ts) (pure, [8 tests](tests/token-ranking.test.mts)), [`lib/holdings.ts`](lib/holdings.ts), [`components/token-recommendations.tsx`](components/token-recommendations.tsx); Worker [`proxy/src/index.js`](proxy/src/index.js) `guardBatchRoute` ([tests](proxy/test/batch.test.mjs)). A live run on a real Seeker wallet's mainnet holdings (12 tokens: 4 SAFE, 6 CAUTION, 2 BLOCK) is in [`docs/seeker-verification-v1.4.0.txt`](docs/seeker-verification-v1.4.0.txt).
+
+**CoinGecko attribution audit.** Every screen and panel that shows CoinGecko data renders *Powered by CoinGecko API* right next to it, worded and linked as the [attribution guide](https://brand.coingecko.com/resources/attribution-guide) asks (`coingecko.com/en/api/`, referral UTM). [`tests/attribution.test.mts`](tests/attribution.test.mts) fails the build if a data screen lacks it; the rate-alert notification names the source too.
+
+A native Android app (Expo / React Native, **not** a WebView or PWA) for the **Solana Mobile × CoinGecko, Seeker Mobile Apps** track.
+🆕 **Built from scratch on 2026-12-07**, after the 2026-12-01 cutoff, with `npx solana-mobile@latest create` (template `expo-web3js-minimal`).
 
 DalloPay turns a phone into a crypto checkout, and the flow only works on a phone:
 
@@ -102,10 +129,6 @@ SGT VIP tier ─▶ Circuit Breaker (score ≥ 60, fail-closed) ─▶ Jupiter E
 4. The app ships on **Devnet**, where Jupiter has no liquidity, so the signed leg settles the merchant with the **exact devnet USDC amount**, tagged with the **same Solana Pay reference**. If the wallet has no devnet USDC it falls back to SOL and says so. After payment, *Verify payment by reference* finds the transaction with `getSignaturesForAddress(reference)`, which is how a Solana Pay merchant confirms it.
 
 **3. Rug-Pull Circuit Breaker + Biometric gate.** A score under 60, a hard block, or no data is **fail-closed**: no swap is quoted, the Pay button locks and the USDC safe route is offered (above). After an ALLOW, `expo-local-authentication` shows the **Android BiometricPrompt** (fingerprint or face; the device PIN is allowed as a fallback). Only after it succeeds does Mobile Wallet Adapter open for the signature. A cancel or a failed match stops the payment before anything is signed. A device with no screen lock cannot show the prompt; the receipt then says *"no screen lock · wallet approval only"* rather than claiming a biometric check.
-
-| Home | Scan & Pay | Pay | Token Check |
-|---|---|---|---|
-| ![home](docs/screenshots/home.png) | ![scan](docs/screenshots/scan.png) | ![pay](docs/screenshots/pay.png) | ![check](docs/screenshots/check.png) |
 
 ---
 
@@ -276,13 +299,14 @@ every APK were created for this hackathon. The first commit is `77a24f6`, 2026-1
 | v1.1.0 | 2026-12-08 | Pay-With-Anything + fail-closed Rug-Pull Circuit Breaker (`/guard`) |
 | v1.2.0 | 2026-12-08 | SGT VIP tier, Jupiter ExactOut → exact USDC (mainnet dry-run), Solana Pay reference, BiometricPrompt before MWA |
 | v1.3.0 | 2026-12-08 | `.skr` / `.sol` names, notifications (payment, POS, rate alert, background check), POS haptics + sounds, offline banner, crash-proof Connect & Sign, dApp Store package, whole-APK key scan |
+| v1.4.0 | 2026-12-12 | Best way to pay: the wallet's tokens scanned and ranked SAFE / CAUTION / BLOCK per bill with one Recommended, `POST /guard/batch`, CoinGecko attribution audit (test), live Seeker checks script, v1.4 film |
 
 Also built in December, outside this repo: [`dallopay-coingecko-agent`](https://github.com/Xx1132/dallopay-coingecko-agent)
 (the AI Agents track entry), whose `/api/risk` the proxy can ask for a second opinion.
 
 ## Security
 
-- The CoinGecko key exists only as a Cloudflare Worker secret. The APK contains nothing but the public proxy URL. CI unzips the whole release APK and string-scans every file (Hermes bytecode, dex, resources) for a `CG-…` key, the `x-cg-pro-api-key` / `x-cg-demo-api-key` headers, the `pro-api.coingecko.com` / `api.coingecko.com` hosts and the secret's name ([`scripts/scan-apk-secrets.sh`](scripts/scan-apk-secrets.sh)). Result for v1.3.0: [`docs/apk-scan-v1.3.0.txt`](docs/apk-scan-v1.3.0.txt).
+- The CoinGecko key exists only as a Cloudflare Worker secret. The APK contains nothing but the public proxy URL. CI unzips the whole release APK and string-scans every file (Hermes bytecode, dex, resources) for a `CG-…` key, the `x-cg-pro-api-key` / `x-cg-demo-api-key` headers, the `pro-api.coingecko.com` / `api.coingecko.com` hosts and the secret's name ([`scripts/scan-apk-secrets.sh`](scripts/scan-apk-secrets.sh)). Result for v1.4.0: [`docs/apk-scan-v1.4.0.txt`](docs/apk-scan-v1.4.0.txt) (v1.3.0: [`docs/apk-scan-v1.3.0.txt`](docs/apk-scan-v1.3.0.txt)).
 - The proxy accepts only allow-listed paths and query parameters, and its edge cache protects the API rate limit.
 - SIWS payloads are issued by the server and HMAC-signed, and the verifying key is derived from the address. Signatures from other keys and tampered payloads are rejected, as tested in [`proxy/test/siws-e2e.mjs`](proxy/test/siws-e2e.mjs).
 - All payments run on **Devnet**.
@@ -300,3 +324,29 @@ MIT
 - **Seeker Genesis Token RPC**: `/health?deep=1` probes every RPC in the chain and reports host only. On 2026-12-08, Solana Labs returned 403, OMNIA returned 429, and PublicNode answered `getSlot` with 200 but rate-limited the token-account lookup with 429. So `/seeker/verify` still returns `503 rpc_unavailable` until a dedicated `SOLANA_MAINNET_RPC_URL` (Helius, QuickNode, …) is set.
 - **Proxy**: `/health` returns `coingecko.ok: true`. Paths outside the allow-list return `403`. `node proxy/test/siws-e2e.mjs` confirms that the server accepts a valid SIWS signature and rejects wrong-key signatures, replays and tampered payloads.
 - **On device**: the release APK installs and runs on an Android 15 emulator. Live CoinGecko rates, Token Check, the fiat→SOL quote and the camera scanner were all exercised; the screenshots above come from that run. `Connect Wallet` opens the MWA fakewallet (`com.solana.mobilewalletadapter.fakewallet`).
+
+<details>
+<summary><b>Previous versions</b>: v1.3 film, deck, v1.2 film, 90-second film, v1.1 film, earlier screenshots</summary>
+
+**▶️ Demo video v1.3 (2:48, real Android 14 emulator, English narration + subtitles):** **[demo-video.mp4](https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.3.0/demo-video.mp4)** (also [`docs/demo-video-v1.3.mp4`](docs/demo-video-v1.3.mp4), subtitles [`docs/demo-video-v1.3.srt`](docs/demo-video-v1.3.srt)). The v1.3.0 release APK on an emulator in GitHub Actions, driven by Maestro with the official MWA fakewallet: Mobile Wallet Adapter connect and message signing, a test notification that opens Pay-With-Anything, a token launched minutes ago blocked by the Rug-Pull Circuit Breaker, paying `lorena.skr`, an NFC payment link that cold-starts the app, the merchant QR with POS waiting, and the offline banner. How it was made and what it does not show: [video/v1.3](video/v1.3/README.md).
+
+**📑 Deck (10 slides, dallopay.com look):** [`docs/deck/dallopay-seeker-v1.3-deck.pdf`](docs/deck/dallopay-seeker-v1.3-deck.pdf) · slides as images in [`docs/deck/slides/`](docs/deck/slides) · source [`docs/deck/deck.html`](docs/deck/deck.html)
+
+**▶️ Demo video v1.2 (2:55, 1080p, English narration + subtitles):** **[demo-video.mp4](https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.2.0/demo-video.mp4)**. It walks through the Seeker chain core with live data captured on 2026-12-08: mainnet SGT read, `/guard` ALLOW vs BLOCK, the Jupiter ExactOut quote and the mainnet `simulateTransaction` (merchant +5.000000 USDC exact). Scene labels say which scenes are live data, code paths or illustrations.
+
+**▶️ 90-second demo (1920×1080, 60 fps, English narration + subtitles):** [`docs/demo-video-v1.2-90s.mp4`](docs/demo-video-v1.2-90s.mp4) (subtitles [`docs/demo-video-v1.2-90s.srt`](docs/demo-video-v1.2-90s.srt)). Recorded on the 390×844 web preview of the app: a ₩12,000 fiat-priced QR + NFC tag, BONK passing the Rug-Pull Circuit Breaker (100/100) with the Jupiter ExactOut mainnet dry-run (merchant gets exact USDC), the newest launch blocked fail-closed (20/100) with the safe USDC route. The web preview stands in a throwaway devnet key for Mobile Wallet Adapter (see [video/demo-90s](video/demo-90s/kit/README.md)); no payment is signed in the film.
+
+**▶️ Earlier demo video v1.1 (2:37):** **[seeker-demo.mp4](https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.1.0/seeker-demo.mp4)** (also in [`docs/seeker-demo.mp4`](docs/seeker-demo.mp4)). Scenes come in three kinds, and each one is labelled on screen:
+- *REAL APK SCREEN*: captures of the release APK running on an Android emulator.
+- *MOCKUP OF v1.1 UI · LIVE /guard DATA*: the Pay-With-Anything and Circuit Breaker scenes, drawn from the v1.1 screens. Every number in them comes from the live `/guard` endpoint on 2026-12-08: BONK 100 → ALLOW, Poppy 35 → BLOCK.
+- *ILLUSTRATED FLOW*: wallet approval, airdrop, merchant QR and payment success.
+
+The 8 GB build host could not run the emulator and a wallet at the same time to record them.
+
+Earlier screenshots (v1.0 APK on an Android 15 emulator):
+
+| Home | Scan & Pay | Pay | Token Check |
+|---|---|---|---|
+| ![home](docs/screenshots/home.png) | ![scan](docs/screenshots/scan.png) | ![pay](docs/screenshots/pay.png) | ![check](docs/screenshots/check.png) |
+
+</details>

@@ -81,6 +81,9 @@ function PayScreen() {
   // v1.4: until the customer chooses, a recommended SOL / USDC from the wallet ranking is selected for them
   // (never for a Solana Pay amount in token units, where switching the asset would change what is paid)
   const [touched, setTouched] = useState(() => !!request?.paywith || request?.currency === 'token')
+  // a checkout opened with a token already chosen (alert, link, NFC) shows that token's verdict first;
+  // fixed per request (the screen remounts per request), so tapping a row never moves the cards
+  const [rankFirst] = useState(() => !request?.paywith)
   const [blockSeen, setBlockSeen] = useState<string | null>(null)
 
   useEffect(() => {
@@ -362,6 +365,33 @@ function PayScreen() {
     )
   }
 
+  const rankCard = (
+    <Card>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <H2>Best way to pay</H2>
+        <Chip text="guarded" icon="shield-checkmark" color={C.teal} />
+      </Row>
+      <TokenRecommendations
+        owner={account?.address}
+        connection={connection}
+        network={selectedNetwork.id}
+        networkLabel={selectedNetwork.label}
+        billUsd={billUsd}
+        newLaunch={newLaunch.data}
+        selected={pickTarget}
+        autoPick={!touched}
+        onPick={onPick}
+        onPayUsdc={() => {
+          setTouched(true)
+          setPayWith(null)
+          setAsset('USDC')
+          pay('USDC')
+        }}
+        onConnect={() => connect().catch((e) => setErr(e))}
+      />
+    </Card>
+  )
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
       <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}>
@@ -389,31 +419,7 @@ function PayScreen() {
           {request.memo ? <Sub>Order {request.memo}</Sub> : null}
         </LinearGradient>
 
-        <Card>
-          <Row style={{ justifyContent: 'space-between' }}>
-            <H2>Best way to pay</H2>
-            <Chip text="guarded" icon="shield-checkmark" color={C.teal} />
-          </Row>
-          <TokenRecommendations
-            owner={account?.address}
-            connection={connection}
-            network={selectedNetwork.id}
-            networkLabel={selectedNetwork.label}
-            billUsd={billUsd}
-            newLaunch={newLaunch.data}
-            selected={pickTarget}
-            autoPick={!touched}
-            onPick={onPick}
-            onPayUsdc={() => {
-              setTouched(true)
-              setPayWith(null)
-              setAsset('USDC')
-              pay('USDC')
-            }}
-            onConnect={() => connect().catch((e) => setErr(e))}
-          />
-        </Card>
-
+        {rankFirst ? rankCard : null}
         <Card>
           <Row style={{ justifyContent: 'space-between' }}>
             <H2>Pay with</H2>
@@ -488,6 +494,8 @@ function PayScreen() {
           </Row>
           <PoweredByCoinGecko compact />
         </Card>
+
+        {rankFirst ? null : rankCard}
 
         <Card>
           <Row style={{ justifyContent: 'space-between' }}>

@@ -6,7 +6,7 @@
  * first (lib/token-ranking.ts). The top token the wallet can cover is marked Recommended. A BLOCK row keeps
  * the one-tap USDC safe route. Nothing here signs: a tap only chooses what the Pay button will use.
  */
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, Pressable, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useQuery } from '@tanstack/react-query'
@@ -141,17 +141,25 @@ export function TokenRecommendations({
 
   const loading = (!!owner && cluster.isLoading) || guard.isLoading
   const counts = ranked.reduce((m, r) => ((m[r.grade] = (m[r.grade] ?? 0) + 1), m), {} as Record<Grade, number>)
+  // the top rows, plus the selected one if it ranks lower; the rest behind "Show all"
+  const [all, setAll] = useState(false)
+  const shown = all ? ranked : ranked.filter((r, i) => i < SHORT_LIST || sameTarget(targetOf(r), selected))
+  const heldOk = ranked.filter((r) => r.source !== 'none' && r.grade !== 'BLOCK')
+  const emptyNote =
+    !heldOk.length && ranked.some((r) => r.source !== 'none' && r.amount > 0)
+      ? `Everything this wallet holds is blocked for ${fmtFiat(cents / 100, 'usd')}. Pay in USDC instead.`
+      : `This wallet does not hold enough to cover ${fmtFiat(cents / 100, 'usd')} yet. Top up on Home, then pay in USDC or SOL.`
 
   return (
     <View testID="token-recommendations" style={{ gap: 10 }}>
-      <Row style={{ justifyContent: 'space-between' }}>
+      <View style={{ gap: 2 }}>
         <Label>Your tokens · ranked for this bill</Label>
         {guard.data ? (
           <Text style={{ color: C.dim, fontSize: 11 }}>
             {counts.SAFE ?? 0} safe · {counts.CAUTION ?? 0} caution · {counts.BLOCK ?? 0} blocked
           </Text>
         ) : null}
-      </Row>
+      </View>
       {!owner ? (
         <Row style={{ gap: 10, backgroundColor: C.bg2, borderRadius: R.md, padding: 12 }}>
           <Ionicons name="wallet-outline" size={18} color={C.purple} />
@@ -179,11 +187,9 @@ export function TokenRecommendations({
             : ` — the safest token you hold for this bill (swap cost ~${pct(best.costPct)}).`}
         </Sub>
       ) : guard.data && owner ? (
-        <Sub style={{ fontSize: 12, color: C.amber }}>
-          Nothing you hold passes the checks and covers {fmtFiat(cents / 100, 'usd')}. Pay in USDC, or top up on Home.
-        </Sub>
+        <Sub style={{ fontSize: 12, color: C.amber }}>{emptyNote}</Sub>
       ) : null}
-      {ranked.map((r) => (
+      {shown.map((r) => (
         <TokenRow
           key={`${r.mint}:${r.source}`}
           r={r}
@@ -194,6 +200,19 @@ export function TokenRecommendations({
           networkLabel={networkLabel}
         />
       ))}
+      {ranked.length > shown.length || all ? (
+        <Pressable
+          testID="rank-show-all"
+          onPress={() => setAll(!all)}
+          accessibilityRole="button"
+          hitSlop={8}
+          style={{ alignSelf: 'center', paddingVertical: 6 }}
+        >
+          <Text style={{ color: C.teal, fontWeight: '800', fontSize: 13 }}>
+            {all ? 'Show fewer' : `Show all ${ranked.length} tokens`}
+          </Text>
+        </Pressable>
+      ) : null}
       {mainnet.isError ? (
         <Sub style={{ fontSize: 11 }}>
           Mainnet balances could not be read right now; showing {networkLabel} balances.
@@ -280,5 +299,7 @@ function TokenRow({
     </Pressable>
   )
 }
+
+const SHORT_LIST = 4
 
 const pct = (x: number | null) => (x === null ? '—' : `${(x * 100).toFixed(x < 0.01 ? 3 : 2)}%`)
