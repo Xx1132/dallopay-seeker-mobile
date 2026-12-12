@@ -1,0 +1,131 @@
+[
+ {
+  "id": "00-title",
+  "kind": "card",
+  "title": "DalloPay Seeker v1.4",
+  "caption": [
+   "Scan, check and tap-to-pay on Solana Mobile.",
+   "Recorded on a real Android 14 emulator running the v1.4.0 release APK, driven by Maestro in GitHub Actions. Wallet: the official Mobile Wallet Adapter fakewallet."
+  ],
+  "say": "This is DalloPay: crypto, closer. DalloPay Seeker brings non-custodial payments to Solana Mobile. Everything here was recorded on a real Android 14 emulator running the version one point four release APK, with the official Mobile Wallet Adapter test wallet.",
+  "background": "../v1.3/site/dallopay-hero.mp4"
+ },
+ {
+  "id": "01-connect",
+  "clip": "01-connect",
+  "label": "REAL EMULATOR · MWA",
+  "title": "Connect with Mobile Wallet Adapter",
+  "caption": [
+   "Connect Wallet opens the installed MWA wallet.",
+   "The fakewallet asks to authorize DalloPay; one tap returns the account.",
+   "Devnet's RPC faucet is closed, so the app points to faucet.solana.com instead of a raw error."
+  ],
+  "say": "Connect Wallet opens the wallet through Mobile Wallet Adapter. The fake wallet asks to authorize DalloPay, and the account comes back to the app. Devnet's RPC faucet is closed today, so instead of a raw error the app points you to the web faucet."
+ },
+ {
+  "id": "02-sign",
+  "clip": "02-sign",
+  "label": "REAL EMULATOR · MWA SIGN",
+  "title": "Connect & Sign, with no crash path",
+  "caption": [
+   "Settings → Connect & Sign: the app first checks that an MWA wallet is installed (MWA wallet found),",
+   "then the wallet signs a text message: a 113-byte signature, no funds moved.",
+   "No wallet, cancel, decline or timeout each get a plain explanation and Try again."
+  ],
+  "say": "In Settings, Connect and Sign checks that a wallet is installed, then asks it to sign a short message, and the signature comes back. A missing wallet or a cancel is explained, never a crash."
+ },
+ {
+  "id": "03-notification",
+  "clip": "03-notification",
+  "label": "REAL EMULATOR · NOTIFICATION",
+  "title": "One-tap alert → Pay-With-Anything",
+  "caption": [
+   "Send test notification schedules a local notification (no push server).",
+   "Tapping it in the shade opens checkout with BONK pre-selected.",
+   "The Rug-Pull Circuit Breaker scores BONK on live CoinGecko data: SAFE TO PAY."
+  ],
+  "say": "Notifications are scheduled on the phone, with no push server. The test alert lands in the shade, and tapping it opens the Pay-With-Anything checkout with BONK selected. The Rug-Pull Circuit Breaker scores BONK on live CoinGecko onchain data, and it is safe to pay."
+ },
+ {
+  "id": "04a-rank",
+  "clip": "04a-rank",
+  "label": "REAL EMULATOR · NEW IN v1.4 · LIVE COINGECKO",
+  "title": "Best way to pay: your tokens, ranked",
+  "caption": [
+   "Checkout reads what the wallet holds and checks every token for this bill in one batch.",
+   "SAFE / CAUTION / BLOCK, sorted by safety, coverage and swap cost. The best one you can cover is Recommended.",
+   "A blocked token keeps its one-tap USDC route. Powered by CoinGecko API."
+  ],
+  "say": "New in version one point four: checkout reads the tokens in your wallet and checks every one for this bill in one batch. They are ranked safe, caution or blocked, and the best one you can cover is recommended. Blocked tokens keep a one-tap USDC route."
+ },
+ {
+  "id": "04-rugpull",
+  "clip": "04-rugpull",
+  "label": "REAL EMULATOR · LIVE COINGECKO",
+  "title": "A token launched minutes ago: blocked",
+  "caption": [
+   "The customer tries to pay with a token from CoinGecko new_pools, minutes old.",
+   "Thin liquidity and the slippage this bill would cause push it under 60 / 100.",
+   "Pay locks before the wallet opens; the safe route is USDC or SOL."
+  ],
+  "say": "Now the customer tries to pay with a token launched minutes ago, straight from CoinGecko's new pools. Its liquidity is tiny and this bill would move its price, so it scores under sixty. The payment is blocked before the wallet ever opens, and the app offers a safe route in USDC."
+ },
+ {
+  "id": "05-skr",
+  "clip": "05-skr",
+  "label": "REAL EMULATOR · .SKR ON MAINNET",
+  "title": "Pay a .skr name",
+  "caption": [
+   "Type lorena.skr in the recipient field.",
+   "The phone resolves it on Solana mainnet through AllDomains (same derivation as @onsol/tldparser)",
+   "and shows the address before review. QR and NFC payloads accept names too."
+  ],
+  "say": "Payments can go to a name. Typing lorena dot s k r resolves it on Solana mainnet through AllDomains, and the address appears before you review. The checkout resolves it again before signing. QR codes and NFC tags can carry a name the same way."
+ },
+ {
+  "id": "06-nfc",
+  "clip": "06-nfc",
+  "label": "REAL EMULATOR · NFC INTENT",
+  "title": "Tap an NFC tag that carries a .skr name",
+  "caption": [
+   "Scan & Pay holds the camera QR scanner and the NFC tap button.",
+   "The emulator has no NFC radio, so adb delivers the same NDEF_DISCOVERED intent Android sends on a tap:",
+   "dallopay://pay?to=lorena.skr&amount=12000. The app cold-starts into checkout and resolves the name on mainnet."
+  ],
+  "say": "The emulator has no NFC radio, so we deliver the exact intent Android sends when a DalloPay tag is tapped, carrying a payment request to lorena dot s k r. The app cold-starts straight into checkout, priced in won, and resolves the name on mainnet."
+ },
+ {
+  "id": "07-merchant",
+  "clip": "07-merchant",
+  "label": "REAL EMULATOR · POS",
+  "title": "Merchant QR, NFC tag and POS wait",
+  "caption": [
+   "The merchant charges ₩12,000; the QR converts at the live CoinGecko rate.",
+   "Write NFC tag puts the same request on a sticker.",
+   "Wait for payment watches a Solana Pay reference: chime, haptic and a notification when it lands."
+  ],
+  "say": "On the merchant side, a twelve thousand won charge becomes a QR code at the live CoinGecko rate, and the same request can be written to an NFC sticker. Wait for payment watches the order's Solana Pay reference, and the phone chimes, buzzes and notifies when the customer pays."
+ },
+ {
+  "id": "08-offline",
+  "clip": "08-offline",
+  "label": "REAL EMULATOR · OFFLINE",
+  "title": "Offline is never a silent failure",
+  "caption": [
+   "Wi-Fi and data off: a banner on every screen, a warning haptic and tone.",
+   "Quotes pause and Pay is disabled, so nothing can be signed with a stale price."
+  ],
+  "say": "When the phone goes offline, every screen shows a banner, with a warning haptic and tone. Quotes pause and the pay button is disabled, so nothing is ever signed with a stale price."
+ },
+ {
+  "id": "99-outro",
+  "kind": "card",
+  "title": "Built for Seeker · Powered by CoinGecko API",
+  "caption": [
+   "APK: github.com/Xx1132/dallopay-seeker-mobile/releases (v1.4.0, launch smoke-tested)",
+   "The CoinGecko key lives only in the Cloudflare Worker: the whole APK was string-scanned and is clean.",
+   "Powered by CoinGecko API · coingecko.com/en/api"
+  ],
+  "say": "The CoinGecko key never ships in the app: every call goes through our Cloudflare Worker, and the APK is scanned to prove it. Powered by CoinGecko API."
+ }
+]

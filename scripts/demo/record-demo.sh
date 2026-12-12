@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Records the v1.3 demo on a real Android emulator (GitHub Actions), one screenrecord clip per scene.
+# Records the demo (v1.4: + the wallet ranking scene) on a real Android emulator (GitHub Actions), one screenrecord clip per scene.
 # Needs: adb with one emulator, maestro on PATH, APK and fakewallet APK paths. Writes to $OUT.
 set -uo pipefail
 APK="$1"; WALLET="$2"; OUT="${3:-demo-out}"
@@ -71,6 +71,11 @@ PY
   sleep 2
 }
 
+rank_link() { # v1.4: a plain checkout (no paywith), so the wallet ranking picks the way to pay
+  adb shell "am start -W -a android.intent.action.VIEW -d 'dallopay://pay?to=7xWpyaeUtWPA3SddcUeqkNZnRsSsfYQAuQDPCWidoPhb&amount=4500&currency=krw&label=Seoul%20Coffee&memo=DLP-RANK' app.dallopay.seeker" >/dev/null
+  sleep 2
+}
+
 scene() { # scene <name> <flow...>; records one clip while the flows run
   local name="$1"; shift
   adb shell rm -f /sdcard/clip.mp4
@@ -94,6 +99,7 @@ scene() { # scene <name> <flow...>; records one clip while the flows run
 scene 01-connect 01-connect.yaml
 scene 02-sign 02-sign.yaml
 scene 03-notification 03-notify.yaml "!adb shell cmd statusbar expand-notifications; sleep 3" 03b-open-notification.yaml
+scene 04a-rank "!rank_link" 04a-rank.yaml
 scene 04-rugpull "!rug_link" 04-rugpull.yaml
 scene 05-skr 05-skr.yaml
 # NFC: the emulator has no radio, so adb sends the intent Android sends when a DalloPay tag is tapped

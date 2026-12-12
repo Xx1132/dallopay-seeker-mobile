@@ -8,7 +8,7 @@ on:
       tag:
         description: Release tag whose dallopay-seeker.apk is recorded
         required: true
-        default: v1.3.0
+        default: v1.4.0
       quick:
         description: Launch check only (logcat), no scenes
         type: boolean
@@ -75,7 +75,7 @@ jobs:
       - name: ffmpeg
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core >/dev/null && ffmpeg -hide_banner -filters | grep -c drawtext
       - name: Compose the film (slates + emulator clips + narration)
-        run: python3 video/v1.3/compose.py demo-out/clips film/demo-video.mp4
+        run: python3 video/v1.4/compose.py demo-out/clips film/demo-video.mp4
       - uses: actions/upload-artifact@v4
         with:
           name: demo-film-${{ inputs.tag }}
