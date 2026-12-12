@@ -334,8 +334,8 @@ export default function HomeScreen() {
         </Row>
         {/* Footer: required attribution */}
         <Pressable onPress={() => Linking.openURL(AppConfig.coingeckoUrl)} style={{ alignItems: 'center', gap: 2, paddingVertical: 8 }}>
-          <Text style={{ color: C.cg, fontWeight: '800', fontSize: 13 }}>Powered by CoinGecko API</Text>
-          <Text style={{ color: C.dim, fontSize: 11 }}>{AppConfig.coingeckoUrl}</Text>
+          <Text style={{ color: C.cg, fontWeight: '800', fontSize: 13 }}>{AppConfig.coingeckoLabel}</Text>
+          <Text style={{ color: C.dim, fontSize: 11 }}>coingecko.com/en/api</Text>
         </Pressable>
       </ScrollView>
     </SafeAreaView>

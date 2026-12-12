@@ -119,18 +119,21 @@ export function SafetyBadge({ level, title, detail }: { level: keyof typeof leve
   )
 }
 
-/** Required attribution on every screen that shows CoinGecko data. */
+/**
+ * Required attribution, placed right above or below every block of CoinGecko data (the attribution guide:
+ * "close to where the data is displayed"). Exact guide wording, linked to coingecko.com/en/api/.
+ */
 export function PoweredByCoinGecko({ compact }: { compact?: boolean }) {
   return (
     <Pressable
+      testID="powered-by-coingecko"
       accessibilityRole="link"
+      accessibilityLabel={`${AppConfig.coingeckoLabel}, opens coingecko.com`}
       onPress={() => Linking.openURL(AppConfig.coingeckoUrl)}
       style={[s.cg, compact && { paddingVertical: 6 }]}
     >
       <View style={s.cgDot} />
-      <Text style={{ color: C.sub, fontSize: 12 }}>
-        Data <Text style={{ color: C.cg, fontWeight: '800' }}>Powered by CoinGecko API</Text>
-      </Text>
+      <Text style={{ color: C.cg, fontSize: 12, fontWeight: '800' }}>{AppConfig.coingeckoLabel}</Text>
       <Ionicons name="open-outline" size={12} color={C.sub} />
     </Pressable>
   )

@@ -160,7 +160,7 @@ export async function checkRateAlert(prices: Record<string, Record<string, numbe
   await show(
     'alerts',
     `${sym} ${a.direction === 'above' ? 'reached' : 'fell to'} ${fmtFiat(price!, a.fiat)}`,
-    `Your target was ${a.direction === 'above' ? '≥' : '≤'} ${fmtFiat(a.target, a.fiat)}. Tap to pay with anything at this rate.`,
+    `Your target was ${a.direction === 'above' ? '≥' : '≤'} ${fmtFiat(a.target, a.fiat)}. Tap to pay with anything at this rate. Powered by CoinGecko API`,
     await payWithAnythingRoute(),
   )
   return true

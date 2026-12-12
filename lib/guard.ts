@@ -58,6 +58,36 @@ export async function guardPayment(mint: string, amountUsd: number): Promise<Gua
   }
 }
 
+/**
+ * Guard many mints for one bill (v1.4 wallet ranking). One POST /guard/batch to the Worker, which runs the
+ * checks in parallel with the same scorer. If that route is unreachable (an older Worker), the same checks
+ * run as parallel GET /guard calls. Every mint still fails closed on its own: no answer, no ALLOW.
+ */
+export async function guardBatch(mints: string[], amountUsd: number): Promise<Record<string, GuardDecision>> {
+  const unique = [...new Set(mints)].slice(0, GUARD_BATCH_MAX)
+  const usd = Math.max(0.01, Math.round(amountUsd * 100) / 100)
+  const out: Record<string, GuardDecision> = {}
+  if (!unique.length) return out
+  try {
+    const res = await fetch(`${AppConfig.proxyUrl}/guard/batch`, {
+      method: 'POST',
+      headers: { accept: 'application/json', 'content-type': 'application/json' },
+      body: JSON.stringify({ mints: unique, amount_usd: usd }),
+    })
+    if (!res.ok) throw new Error(`guard/batch ${res.status}`)
+    const body = (await res.json()) as { results?: (GuardDecision & { mint?: string })[] }
+    // each result names the mint it was asked about (a no-data BLOCK has token: null)
+    for (const d of body.results ?? []) if (d?.mint && unique.includes(d.mint)) out[d.mint] = d
+  } catch {
+    // older Worker without the batch route: the same checks, in parallel
+  }
+  const missing = unique.filter((m) => !out[m])
+  const singles = await Promise.all(missing.map((m) => guardPayment(m, usd)))
+  missing.forEach((m, i) => (out[m] = singles[i]))
+  return out
+}
+export const GUARD_BATCH_MAX = 12
+
 /** A freshly launched Solana pool token (CoinGecko new_pools): the live "risky" demo candidate. */
 export async function getNewLaunchToken(): Promise<{ mint: string; symbol: string } | null> {
   try {

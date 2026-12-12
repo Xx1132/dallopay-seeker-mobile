@@ -120,8 +120,8 @@ export default function SettingsScreen() {
         <Card>
           <H2>Data attribution</H2>
           <Pressable onPress={() => Linking.openURL(AppConfig.coingeckoUrl)} style={{ backgroundColor: C.bg2, borderRadius: R.md, padding: 14, gap: 4, borderWidth: 1, borderColor: C.cg + '55' }}>
-            <Text style={{ color: C.cg, fontSize: 18, fontWeight: '900' }}>Powered by CoinGecko API</Text>
-            <Text style={{ color: C.sub, fontSize: 12 }}>{AppConfig.coingeckoUrl}</Text>
+            <Text style={{ color: C.cg, fontSize: 18, fontWeight: '900' }}>{AppConfig.coingeckoLabel}</Text>
+            <Text style={{ color: C.sub, fontSize: 12 }}>coingecko.com/en/api</Text>
           </Pressable>
           <Sub>Prices, pools, token safety data and holder data come from the CoinGecko API through the DalloPay proxy (plan shown under Proxy below). The API key exists only on the server; the app holds no key.</Sub>
         </Card>

@@ -14,7 +14,7 @@
     "lint:check": "expo lint",
     "start": "expo start",
     "web": "expo start --web",
-    "test": "node --experimental-strip-types --test tests/domains.test.mts tests/wallet-revive.test.mts"
+    "test": "node --experimental-strip-types --test tests/domains.test.mts tests/wallet-revive.test.mts tests/token-ranking.test.mts tests/attribution.test.mts"
   },
   "displayName": "Expo Web3.js Minimal example",
   "description": "A minimal template for building a Solana mobile app with Expo and React Native.",
@@ -26,7 +26,7 @@
     "solana-web3js"
   ],
   "main": "./index.js",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "dependencies": {
     "@expo/metro-runtime": "~58.0.15",
     "@expo/vector-icons": "^15.0.2",

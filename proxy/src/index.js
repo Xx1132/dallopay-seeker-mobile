@@ -8,6 +8,7 @@
  *   GET  /health                         -> proxy + upstream CoinGecko /ping status
  *   GET  /cg/<allow-listed path>?query   -> forwarded to CoinGecko with the key attached, edge-cached
  *   GET  /guard?mint=&amount_usd=        -> Rug-Pull Circuit Breaker: ALLOW (score >= 60) or BLOCK + USDC route
+ *   POST /guard/batch {mints, amount_usd} -> the same check for up to 12 mints in parallel (wallet ranking)
  *   GET  /api/risk?network=solana&token_address=&amount_usd=   (dallopay-coingecko-agent compatible)
  *   POST /api/guard {network, token_address, amount_usd, recipient?} (dallopay-coingecko-agent compatible)
  *   GET  /api/policy                     -> thresholds, data source, integration points
@@ -93,6 +94,9 @@ export default {
       }
       if (url.pathname === '/guard' && request.method === 'GET') {
         return cors(await guardRoute(env, ctx, url.searchParams.get('mint'), url.searchParams.get('amount_usd'), url.searchParams.get('network')))
+      }
+      if (url.pathname === '/guard/batch' && request.method === 'POST') {
+        return cors(await guardBatchRoute(env, ctx, await request.json().catch(() => null)))
       }
       if (url.pathname === '/api/risk' && request.method === 'GET') {
         const q = url.searchParams
@@ -246,12 +250,50 @@ function memPut(key, status, body, ttl) {
 const SOLANA_MINT = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/
 
 async function guardRoute(env, ctx, mint, amountRaw, network = 'solana', recipient) {
-  const started = Date.now()
   if ((network ?? 'solana').toLowerCase() !== 'solana') return json({ error: 'unsupported_network', detail: 'This guard covers Solana SPL tokens.' }, 400)
   if (!mint || !SOLANA_MINT.test(mint)) return json({ error: 'invalid_token_address' }, 400)
-  const amountUsd = Math.round(Number(amountRaw ?? 100) * 100) / 100
-  if (!Number.isFinite(amountUsd) || amountUsd <= 0 || amountUsd > 1_000_000) return json({ error: 'invalid_amount' }, 400)
+  const amountUsd = parseAmount(amountRaw)
+  if (amountUsd === null) return json({ error: 'invalid_amount' }, 400)
+  return json(await guardDecision(env, ctx, mint, amountUsd, recipient))
+}
 
+const parseAmount = (raw) => {
+  const usd = Math.round(Number(raw ?? 100) * 100) / 100
+  return Number.isFinite(usd) && usd > 0 && usd <= 1_000_000 ? usd : null
+}
+
+const GUARD_BATCH_MAX = 12
+
+/**
+ * POST /guard/batch {mints: [...], amount_usd}: the wallet ranking (v1.4) asks about every token a wallet
+ * holds for one bill. Same scorer, same fail-closed rule, run in parallel; CoinGecko calls share the
+ * edge cache, so a mint asked twice costs one upstream call. At most GUARD_BATCH_MAX distinct mints.
+ */
+async function guardBatchRoute(env, ctx, body) {
+  const started = Date.now()
+  if (!body || !Array.isArray(body.mints)) return json({ error: 'bad_request', detail: 'Send {"mints": ["<spl mint>", ...], "amount_usd": <usd>}.' }, 400)
+  if ((body.network ?? 'solana').toLowerCase() !== 'solana') return json({ error: 'unsupported_network' }, 400)
+  const mints = [...new Set(body.mints.map((m) => String(m ?? '').trim()))]
+  if (!mints.length) return json({ error: 'no_mints' }, 400)
+  if (mints.length > GUARD_BATCH_MAX) return json({ error: 'too_many_mints', max: GUARD_BATCH_MAX }, 400)
+  const bad = mints.filter((m) => !SOLANA_MINT.test(m))
+  if (bad.length) return json({ error: 'invalid_token_address', invalid: bad }, 400)
+  const amountUsd = parseAmount(body.amount_usd)
+  if (amountUsd === null) return json({ error: 'invalid_amount' }, 400)
+  const results = await Promise.all(mints.map((mint) => guardDecision(env, ctx, mint, amountUsd)))
+  return json({
+    agent: 'dallopay-seeker-circuit-breaker',
+    amountUsd,
+    count: results.length,
+    results,
+    data: { provider: 'CoinGecko API', attribution: 'Powered by CoinGecko API — https://www.coingecko.com/en/api', plan: cgPlan(env).name },
+    latencyMs: Date.now() - started,
+    decidedAt: new Date().toISOString(),
+  })
+}
+
+async function guardDecision(env, ctx, mint, amountUsd, recipient) {
+  const started = Date.now()
   let decision
   let sources = []
   if (!env.COINGECKO_API_KEY) {
@@ -302,8 +344,9 @@ async function guardRoute(env, ctx, mint, amountRaw, network = 'solana', recipie
     }
   }
 
-  return json({
+  return {
     agent: 'dallopay-seeker-circuit-breaker',
+    mint,
     ...decision,
     payment: { network: 'solana', token_address: mint, amount_usd: amountUsd, recipient: recipient ?? null },
     deeplink: `dallopay://guard?mint=${mint}&amount_usd=${amountUsd}`,
@@ -311,7 +354,7 @@ async function guardRoute(env, ctx, mint, amountRaw, network = 'solana', recipie
     data: { provider: 'CoinGecko API', attribution: 'Powered by CoinGecko API — https://www.coingecko.com/en/api', plan: cgPlan(env).name, sources },
     latencyMs: Date.now() - started,
     decidedAt: new Date().toISOString(),
-  })
+  }
 }
 
 function policy(env) {
@@ -319,6 +362,7 @@ function policy(env) {
     policy: GUARD_POLICY,
     routes: {
       guard: 'GET /guard?mint=<spl mint>&amount_usd=<usd>',
+      guardBatch: `POST /guard/batch {mints: [<spl mint>, ...up to ${GUARD_BATCH_MAX}], amount_usd}`,
       risk: 'GET /api/risk?network=solana&token_address=<mint>&amount_usd=<usd>',
       guardPost: 'POST /api/guard {network:"solana", token_address, amount_usd, recipient?}',
     },

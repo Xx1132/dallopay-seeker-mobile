@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "test": "node --test test/guard.test.mjs test/settle.test.mjs"
+    "test": "node --test test/guard.test.mjs test/settle.test.mjs test/batch.test.mjs"
   },
   "dependencies": {
     "@solana-mobile/skr-genesis-token": "latest",

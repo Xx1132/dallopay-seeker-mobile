@@ -33,8 +33,8 @@ app:
       uri: media/icon-512.png # 512 x 512, opaque background
 
 release:
-  version: 1.3.0
-  version_code: 4
+  version: 1.4.0
+  version_code: 5
   address: OWNER # release NFT, minted when the release is submitted
   media:
     - purpose: icon
@@ -51,8 +51,8 @@ release:
       uri: media/screenshot-4-merchant.png
   files:
     - purpose: install
-      # signed release APK built by GitHub Actions from tag v1.3.0 (arm64-v8a, armeabi-v7a, x86_64)
-      uri: https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.3.0/dallopay-seeker.apk
+      # signed release APK built by GitHub Actions from tag v1.4.0 (arm64-v8a, armeabi-v7a, x86_64)
+      uri: https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.4.0/dallopay-seeker.apk
   catalog:
     en-US:
       name: DalloPay Seeker
@@ -64,6 +64,9 @@ release:
           live CoinGecko rate, locked for 30 seconds.
         • Pay a person or shop by name: name.skr (AllDomains) and name.sol (SNS) are resolved on Solana
           mainnet, and you see the address before you sign.
+        • Best way to pay: after you connect, DalloPay reads the tokens your wallet holds, checks every one
+          for this bill in one batch and lists them SAFE / CAUTION / BLOCK, with the safest, cheapest option
+          (USDC when you hold enough) marked Recommended.
         • Pay with anything: BONK, WIF, JUP, SKR or a brand-new launch. The Rug-Pull Circuit Breaker scores the
           token 0-100 from CoinGecko onchain data (liquidity, slippage for this bill, 1 h / 24 h moves, pool age,
           mint and freeze authority, holders, sell flow) and blocks anything under 60, offering a one-tap USDC
@@ -75,12 +78,12 @@ release:
           and notifies when the payment lands on-chain.
         • Rate alerts: set a SOL / USDC / SKR target and get a notification, checked in the background.
 
-        Payments run on Solana Devnet in this build. Data Powered by CoinGecko API
-        (https://www.coingecko.com/en/api).
+        Payments run on Solana Devnet in this build. Powered by CoinGecko API
+        (https://www.coingecko.com/en/api/).
       new_in_version: |
-        .skr and .sol names in the recipient field, QR codes and NFC tags; payment, POS and target-rate
-        notifications that open Pay-With-Anything; POS chimes and haptics; offline banner; clearer Mobile
-        Wallet Adapter guidance when no wallet is installed or an approval is cancelled.
+        Best way to pay: the wallet's tokens are scanned and ranked SAFE / CAUTION / BLOCK for each bill,
+        with the safest, cheapest one recommended and a one-tap USDC route on every blocked token.
+        "Powered by CoinGecko API" next to every price, pool and safety score.
       saga_features: |
         Seeker Genesis Token VIP tier (SIWS + mainnet SGT check), Mobile Wallet Adapter signing, NFC
         tap-to-pay, .skr names, SKR price and Pay-With-Anything with SKR.
@@ -91,7 +94,8 @@ solana_mobile_dapp_publisher_portal:
     1. Install the APK on a Seeker (or an Android emulator with the MWA fake wallet:
        `npx solana-mobile@latest device install fakewallet`).
     2. Home → Connect Wallet → Airdrop 1 SOL (devnet). Settings → "Connect & Sign" signs a text message.
-    3. Scan & Pay → "Demo ₩4,500" → Pay. Under "Pay with anything", BONK passes the Circuit Breaker and the
+    3. Scan & Pay → "Demo ₩4,500". "Best way to pay" lists the wallet's tokens SAFE / CAUTION / BLOCK with
+       one marked Recommended. Under "Pay with anything", BONK passes the Circuit Breaker and the
        🔥 newest launch is blocked with the USDC safe route.
     4. Home → "Send to name.skr / .sol" → lorena.skr resolves to its mainnet owner before review.
     5. Settings → "Send test notification", tap it: Pay-With-Anything opens.

@@ -13,7 +13,12 @@ export class AppConfig {
   static uri = 'https://dallopay.app'
   static icon = 'favicon.ico'
   static proxyUrl = (process.env.EXPO_PUBLIC_PROXY_URL || DEFAULT_PROXY).replace(/\/$/, '')
-  static coingeckoUrl = 'https://www.coingecko.com/en/api'
+  /**
+   * CoinGecko attribution (brand.coingecko.com/resources/attribution-guide, read 2026-12-12): the text
+   * "Powered by CoinGecko API" links to coingecko.com/en/api/; the guide allows a referral UTM on the link.
+   */
+  static coingeckoUrl = 'https://www.coingecko.com/en/api/?utm_source=dallopay-seeker&utm_medium=referral'
+  static coingeckoLabel = 'Powered by CoinGecko API'
   static networks: SolanaCluster[] = [
     { id: 'solana:devnet', label: 'Devnet', url: clusterApiUrl('devnet') },
     { id: 'solana:testnet', label: 'Testnet', url: clusterApiUrl('testnet') },

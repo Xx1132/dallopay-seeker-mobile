@@ -29,6 +29,7 @@ import { notifyPaymentConfirmed } from '@/lib/notify'
 import { posFeedback } from '@/lib/feedback'
 import { describeWalletError, WalletHelp } from '@/components/wallet-help'
 import { useOnline } from '@/hooks/use-online'
+import { PickTarget, TokenRecommendations } from '@/components/token-recommendations'
 
 const QUOTE_TTL = 30
 
@@ -77,6 +78,9 @@ function PayScreen() {
     return { mint: request.paywith, symbol: known?.label ?? short(request.paywith) }
   })
   const [blockOpen, setBlockOpen] = useState(false)
+  // v1.4: until the customer chooses, a recommended SOL / USDC from the wallet ranking is selected for them
+  // (never for a Solana Pay amount in token units, where switching the asset would change what is paid)
+  const [touched, setTouched] = useState(() => !!request?.paywith || request?.currency === 'token')
   const [blockSeen, setBlockSeen] = useState<string | null>(null)
 
   useEffect(() => {
@@ -198,6 +202,19 @@ function PayScreen() {
     if (request.currency === 'token') return makeQuote(a, request.amount, 1, c.usd)
     const f = c[fiat]
     return f ? makeQuote(a, request.amount, f, c.usd) : null
+  }
+
+  const pickTarget: PickTarget | null = payWith ? { kind: 'token', mint: payWith.mint, symbol: payWith.symbol } : { kind: 'asset', asset }
+  function onPick(t: PickTarget, how: 'tap' | 'auto') {
+    if (how === 'tap') setTouched(true)
+    if (t.kind === 'asset') {
+      setPayWith(null)
+      setAsset(t.asset)
+    } else {
+      setPayWith({ mint: t.mint, symbol: t.symbol })
+      setAsset('SOL') // devnet settlement leg
+    }
+    setLockedAt(Date.now())
   }
 
   async function pay(override?: PayAsset) {
@@ -374,6 +391,31 @@ function PayScreen() {
 
         <Card>
           <Row style={{ justifyContent: 'space-between' }}>
+            <H2>Best way to pay</H2>
+            <Chip text="guarded" icon="shield-checkmark" color={C.teal} />
+          </Row>
+          <TokenRecommendations
+            owner={account?.address}
+            connection={connection}
+            network={selectedNetwork.id}
+            networkLabel={selectedNetwork.label}
+            billUsd={billUsd}
+            newLaunch={newLaunch.data}
+            selected={pickTarget}
+            autoPick={!touched}
+            onPick={onPick}
+            onPayUsdc={() => {
+              setTouched(true)
+              setPayWith(null)
+              setAsset('USDC')
+              pay('USDC')
+            }}
+            onConnect={() => connect().catch((e) => setErr(e))}
+          />
+        </Card>
+
+        <Card>
+          <Row style={{ justifyContent: 'space-between' }}>
             <H2>Pay with</H2>
             <Chip text={`quote ${left}s`} icon="timer" color={left > 10 ? C.green : C.amber} />
           </Row>
@@ -383,11 +425,7 @@ function PayScreen() {
               return (
                 <Pressable
                   key={a}
-                  onPress={() => {
-                    setPayWith(null)
-                    setAsset(a)
-                    setLockedAt(Date.now())
-                  }}
+                  onPress={() => onPick({ kind: 'asset', asset: a }, 'tap')}
                   style={{
                     flex: 1,
                     padding: 14,
@@ -411,11 +449,7 @@ function PayScreen() {
                 <Pressable
                   key={t.mint}
                   testID={`paywith-${t.label}`}
-                  onPress={() => {
-                    setPayWith({ mint: t.mint, symbol: t.label.replace('🔥 ', '') })
-                    setAsset('SOL') // devnet settlement leg
-                    setLockedAt(Date.now())
-                  }}
+                  onPress={() => onPick({ kind: 'token', mint: t.mint, symbol: t.label.replace('🔥 ', '') }, 'tap')}
                   style={{ paddingHorizontal: 14, paddingVertical: 10, borderRadius: 999, borderWidth: 1.5, borderColor: on ? C.amber : C.border, backgroundColor: on ? C.amber + '1A' : C.bg2 }}
                 >
                   <Text style={{ color: on ? C.amber : C.text, fontWeight: '800' }}>{t.label}</Text>
