@@ -1,5 +1,5 @@
 DalloPay Seeker v1.4.0 - Seeker bonus verification
-run 2026-12-12T03:51:21.849Z · proxy dallopay-seeker-proxy.nanna5934.workers.dev · mainnet RPC api.mainnet-beta.solana.com, api.mainnet.solana.com
+run 2026-12-12T12:47:09.509Z · proxy dallopay-seeker-proxy.nanna5934.workers.dev · mainnet RPC api.mainnet-beta.solana.com, api.mainnet.solana.com
 
 1. Seeker Genesis Token (lib/sgt.ts, the rule of @solana-mobile/skr-genesis-token)
 PASS  SGT holder 3P11As… → 1 SGT (CxrXPH…) via api.mainnet-beta.solana.com
@@ -7,23 +7,23 @@ PASS  non-holder 7xWpya… → 0 SGT
 info  Worker /seeker/sgt → HTTP 503 (rpc_unavailable: public mainnet nodes refuse Cloudflare egress without SOLANA_MAINNET_RPC_URL; the app then reads the SGT on the phone, step above)
 
 2. SKR
-PASS  CoinGecko price for SKR ("seeker") → $0.00853435 · ₩11.31
-PASS  Circuit Breaker on SKR for $10 → ALLOW 60/100 (≈ 1172.52 SKR)
+PASS  CoinGecko price for SKR ("seeker") → $0.0084356 · ₩11.18
+PASS  Circuit Breaker on SKR for $10 → ALLOW 70/100 (≈ 1184.37 SKR)
 PASS  lorena.skr resolves on mainnet → CFqKzghDTLaL6gnBtAyA5pDg6hLKtsVG4pTg9gkLNLR4
 
 3. Pay-With-Anything v1.4 ranking on a real Seeker wallet (mainnet holdings of Af6NWx…, $10 bill)
 info  fungible SPL balances read: 14; ranked (with quick picks): 12
-info  POST /guard/batch → HTTP 404 (Worker not redeployed yet); the app's fallback: 12 parallel GET /guard in 975 ms
-        SAFE    100  USDC   none    held              0  need 10.0163
-        SAFE    100  BONK   none    held              0  need 5,207,010.1887
-        SAFE    100  HAPPY  mainnet held       2,123.67  need 183,298.8624  (not enough)
-        SAFE     95  GRUMPY mainnet held       5,989.65  need 945,737.1149  (not enough)
-        CAUTION  95  MEW    mainnet held         37,600  need 37,677.0804  (not enough)
-        CAUTION  95  MANEKI mainnet held          5,199  need 68,303.344  (not enough)
-        CAUTION  60  SKR    none    held              0  need 1,172.5212
-        CAUTION  95  T      mainnet held            700  need 51,509.6239  (not enough)
-        CAUTION  80  IQ50   mainnet held        800,000  need 40,610,892.3699  (not enough)
-        CAUTION  80  HM     mainnet held            354  need 587,635.8067  (not enough)
+info  POST /guard/batch → 12 decisions in 1574 ms
+        SAFE    100  USDC   none    held              0  need 9.9829
+        SAFE    100  BONK   none    held              0  need 5,297,282.8038
+        SAFE    100  HAPPY  mainnet held       2,123.67  need 179,619.9382  (not enough)
+        SAFE     95  GRUMPY mainnet held       5,989.65  need 921,318.6901  (not enough)
+        CAUTION  95  MEW    mainnet held         37,600  need 39,222.1945  (not enough)
+        CAUTION  95  MANEKI mainnet held          5,199  need 67,539.1303  (not enough)
+        CAUTION  70  SKR    none    held              0  need 1,184.3729
+        CAUTION  95  T      mainnet held            700  need 51,201.9855  (not enough)
+        CAUTION  80  IQ50   mainnet held        800,000  need 40,453,267.5031  (not enough)
+        CAUTION  80  HM     mainnet held            354  need 580,506.0059  (not enough)
         BLOCK    70  SI     mainnet held             50  need -  (not enough)
         BLOCK     0  IQ200  mainnet held          2,056  need -  (not enough)
 PASS  list sorted SAFE → CAUTION → BLOCK
@@ -37,7 +37,7 @@ PASS  USDC grades SAFE (the safe route stays payable)
       ok    icon 512x512 (512x512)
       ok    icon has no alpha channel (opaque background)
       ok    banner 1200x600 (1200x600)
-      ok    4-8 screenshots (4)
+      ok    4-8 screenshots (5)
       ok    screenshots share one size (1080x2400)
       ok    screenshots >= 1080 px on both sides
       ok    screenshots < 3 MB each

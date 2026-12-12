@@ -48,7 +48,7 @@ The dApp Store package ([`publishing/`](publishing/)) passes every portal limit 
 
 ### ⭐ New in v1.4: Best way to pay
 
-After Mobile Wallet Adapter connects, checkout reads the SPL tokens the wallet holds (on the payment network, and the same address on mainnet; NFTs such as the SGT are skipped), asks the Rug-Pull Circuit Breaker about **all of them for this bill in one batch** (`POST /guard/batch`, parallel `GET /guard` as the fallback; the hosted Worker still answers through the fallback until it is redeployed with the batch route) and lists them:
+After Mobile Wallet Adapter connects, checkout reads the SPL tokens the wallet holds (on the payment network, and the same address on mainnet; NFTs such as the SGT are skipped), asks the Rug-Pull Circuit Breaker about **all of them for this bill in one batch** (`POST /guard/batch`, parallel `GET /guard` as the fallback; live on the hosted Worker since 2026-12-12: BONK, USDC and SKR for a $10 bill in one request, 0.44 s) and lists them:
 
 | Grade | Rule | What you can do |
 |---|---|---|
