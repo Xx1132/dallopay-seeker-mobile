@@ -1,7 +1,7 @@
 # DalloPay Seeker v1.4.0 APK: secret scan and launch check (2026-12-12)
 
 Release: https://github.com/Xx1132/dallopay-seeker-mobile/releases/tag/v1.4.0
-Built by GitHub Actions run 48932836823 from tag v1.4.0 (commit 3cf752f): tsc, expo lint, npm test,
+Built by GitHub Actions run 48932836823 from tag v1.4.0 (commit c501eb1): tsc, expo lint, npm test,
 expo prebuild, gradlew assembleRelease (BUILD SUCCESSFUL), key scan, launch smoke test, then release.
 
 ## CI scan (release asset apk-key-scan.txt)
@@ -63,6 +63,6 @@ repository secrets and re-run the release workflow on the tag.
 - 1st (sha256 d2d07cd0..., run 48927605146, commit 891d121): passed the scan and the launch check. The
   first emulator recording (run 48931301413) then showed the ranking counter running into its label, and
   the rate-alert scene's SAFE TO PAY verdict pushed below the new card. Release deleted, tag moved.
-- 2nd, this build (commit 3cf752f): counter on its own line, the chosen token's verdict above the ranking
+- 2nd, this build (commit c501eb1): counter on its own line, the chosen token's verdict above the ranking
   when checkout opens with one, top 4 rows + "Show all". The v1.4 demo film is recorded on it.
 
