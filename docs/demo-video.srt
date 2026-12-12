@@ -1,120 +1,116 @@
 1
-00:00:00,350 --> 00:00:02,349
+00:00:00,350 --> 00:00:02,428
 This is DalloPay: crypto, closer.
 
 2
-00:00:02,349 --> 00:00:08,709
-A non-custodial payment rail, and DalloPay Seeker brings it to Solana Mobile: scan, check and tap to pay.
+00:00:02,428 --> 00:00:06,395
+DalloPay Seeker brings non-custodial payments to Solana Mobile.
 
 3
-00:00:08,709 --> 00:00:19,430
-Everything you are about to see was recorded on a real Android 14 emulator, running the version one point three release APK, with the official Mobile Wallet Adapter test wallet.
+00:00:06,395 --> 00:00:16,406
+Everything here was recorded on a real Android 14 emulator running the version one point four release APK, with the official Mobile Wallet Adapter test wallet.
 
 4
-00:00:21,630 --> 00:00:25,008
+00:00:18,610 --> 00:00:21,988
 Connect Wallet opens the wallet through Mobile Wallet Adapter.
 
 5
-00:00:25,008 --> 00:00:29,477
+00:00:21,988 --> 00:00:26,457
 The fake wallet asks to authorize DalloPay, and the account comes back to the app.
 
 6
-00:00:29,477 --> 00:00:34,926
+00:00:26,457 --> 00:00:31,906
 Devnet's RPC faucet is closed today, so instead of a raw error the app points you to the web faucet.
 
 7
-00:00:37,130 --> 00:00:44,257
-In Settings, Connect and Sign first checks that a Mobile Wallet Adapter wallet is installed, then asks it to sign a short message.
+00:00:34,110 --> 00:00:41,988
+In Settings, Connect and Sign checks that a wallet is installed, then asks it to sign a short message, and the signature comes back.
 
 8
-00:00:44,257 --> 00:00:45,627
-The signature comes back.
+00:00:41,988 --> 00:00:45,390
+A missing wallet or a cancel is explained, never a crash.
 
 9
-00:00:45,627 --> 00:00:52,370
-If there were no wallet, or the user cancelled, the app explains what happened and offers to try again, instead of failing.
-
-10
-00:00:54,570 --> 00:00:57,936
+00:00:47,590 --> 00:00:50,956
 Notifications are scheduled on the phone, with no push server.
 
-11
-00:00:57,936 --> 00:01:03,692
+10
+00:00:50,956 --> 00:00:56,712
 The test alert lands in the shade, and tapping it opens the Pay-With-Anything checkout with BONK selected.
 
-12
-00:01:03,692 --> 00:01:08,850
+11
+00:00:56,712 --> 00:01:01,870
 The Rug-Pull Circuit Breaker scores BONK on live CoinGecko onchain data, and it is safe to pay.
 
+12
+00:01:04,070 --> 00:01:12,845
+New in version one point four: checkout reads your wallet's tokens and checks every one for this bill in one batch, ranked safe, caution or blocked.
+
 13
-00:01:11,050 --> 00:01:16,432
-Now the customer tries to pay with a token launched minutes ago, straight from CoinGecko's new pools.
+00:01:12,845 --> 00:01:18,655
+This test wallet is empty, so nothing is recommended; a funded wallet gets its best option marked.
 
 14
-00:01:16,432 --> 00:01:20,854
-Its liquidity is tiny and this bill would move its price, so it scores under sixty.
+00:01:18,655 --> 00:01:21,086
+Blocked tokens keep a one-tap USDC route.
 
 15
-00:01:20,854 --> 00:01:25,810
-The payment is blocked before the wallet ever opens, and the app offers a safe route in USDC.
+00:01:23,290 --> 00:01:28,672
+Now the customer tries to pay with a token launched minutes ago, straight from CoinGecko's new pools.
 
 16
-00:01:28,010 --> 00:01:29,557
-Payments can go to a name.
+00:01:28,672 --> 00:01:33,094
+Its liquidity is tiny and this bill would move its price, so it scores under sixty.
 
 17
-00:01:29,557 --> 00:01:36,459
-Typing lorena dot s k r resolves it on Solana mainnet through AllDomains, and the address appears before you review.
+00:01:33,094 --> 00:01:38,050
+The payment is blocked before the wallet ever opens, and the app offers a safe route in USDC.
 
 18
-00:01:36,459 --> 00:01:39,196
-The checkout resolves it again before signing.
+00:01:40,250 --> 00:01:41,797
+Payments can go to a name.
 
 19
-00:01:39,196 --> 00:01:42,290
-QR codes and NFC tags can carry a name the same way.
+00:01:41,797 --> 00:01:48,699
+Typing lorena dot s k r resolves it on Solana mainnet through AllDomains, and the address appears before you review.
 
 20
-00:01:44,490 --> 00:01:48,375
-The Scan and Pay tab holds the camera scanner and the NFC button.
+00:01:48,699 --> 00:01:51,436
+The checkout resolves it again before signing.
 
 21
-00:01:48,375 --> 00:01:54,712
-The emulator has no NFC radio, so we deliver the exact intent Android sends when a DalloPay tag is tapped.
+00:01:51,436 --> 00:01:54,530
+QR codes and NFC tags can carry a name the same way.
 
 22
-00:01:54,712 --> 00:01:58,239
-It carries a payment request addressed to lorena dot s k r.
+00:01:56,730 --> 00:02:06,421
+The emulator has no NFC radio, so we deliver the exact intent Android sends when a DalloPay tag is tapped, carrying a payment request to lorena dot s k r.
 
 23
-00:01:58,239 --> 00:02:03,738
+00:02:06,421 --> 00:02:12,210
 The app cold-starts straight into checkout, priced in won, and resolves the name on mainnet.
 
 24
-00:02:05,940 --> 00:02:14,308
+00:02:14,410 --> 00:02:22,778
 On the merchant side, a twelve thousand won charge becomes a QR code at the live CoinGecko rate, and the same request can be written to an NFC sticker.
 
 25
-00:02:14,308 --> 00:02:21,180
+00:02:22,778 --> 00:02:29,650
 Wait for payment watches the order's Solana Pay reference, and the phone chimes, buzzes and notifies when the customer pays.
 
 26
-00:02:23,380 --> 00:02:28,225
+00:02:31,850 --> 00:02:36,695
 When the phone goes offline, every screen shows a banner, with a warning haptic and tone.
 
 27
-00:02:28,225 --> 00:02:33,124
+00:02:36,695 --> 00:02:41,594
 Quotes pause and the pay button is disabled, so nothing is ever signed with a stale price.
 
 28
-00:02:35,320 --> 00:02:43,799
-The CoinGecko key never ships in the app: every call goes through our Cloudflare Worker, and the whole APK is string-scanned to prove it.
+00:02:43,790 --> 00:02:51,779
+The CoinGecko key never ships in the app: every call goes through our Cloudflare Worker, and the APK is scanned to prove it.
 
 29
-00:02:43,799 --> 00:02:44,789
-DalloPay Seeker.
-
-30
-00:02:44,789 --> 00:02:46,336
+00:02:51,779 --> 00:02:53,390
 Powered by CoinGecko API.
 

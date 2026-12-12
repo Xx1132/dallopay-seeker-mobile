@@ -9,7 +9,7 @@
 
 <p align="center">
   <a href="https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.4.0/demo-video.mp4"><img src="docs/demo-poster-v1.4.jpg" width="720" alt="Demo video v1.4: a real Android 14 emulator running the v1.4.0 release APK"></a><br>
-  <b>▶️ <a href="https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.4.0/demo-video.mp4">Demo video v1.4</a></b> (2:52, real Android 14 emulator, English narration, <a href="docs/demo-video.srt">subtitles</a>) · also <a href="docs/demo-video.mp4"><code>docs/demo-video.mp4</code></a>
+  <b>▶️ <a href="https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.4.0/demo-video.mp4">Demo video v1.4</a></b> (2:55, real Android 14 emulator, English narration, <a href="docs/demo-video.srt">subtitles</a>) · also <a href="docs/demo-video.mp4"><code>docs/demo-video.mp4</code></a>
 </p>
 
 <table>

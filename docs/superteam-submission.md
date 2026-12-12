@@ -6,9 +6,11 @@ Copy each block into the matching field of the Superteam Earn form.
 
 | | |
 |---|---|
-| **APK (direct download, v1.3.0)** | https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.3.0/dallopay-seeker.apk (launch smoke-tested on an Android 14 emulator before release; [APK key scan](https://github.com/Xx1132/dallopay-seeker-mobile/blob/main/docs/apk-scan-v1.3.0.txt)) |
+| **APK (direct download, v1.4.0)** | https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.4.0/dallopay-seeker.apk (launch smoke-tested on an Android 14 emulator before release; [APK key scan: 0 CoinGecko keys](https://github.com/Xx1132/dallopay-seeker-mobile/blob/main/docs/apk-scan-v1.4.0.txt)) |
+| **Demo video v1.4 (real Android 14 emulator, 2:55)** | https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.4.0/demo-video.mp4 (also `docs/demo-video.mp4`, subtitles `docs/demo-video.srt`) |
+| **Seeker checks (live, 2026-12-12)** | https://github.com/Xx1132/dallopay-seeker-mobile/blob/main/docs/seeker-verification-v1.4.0.txt (SGT on a real holder, SKR, `.skr`, wallet ranking on a real Seeker wallet, dApp Store package) |
 | **Deck (10 slides)** | https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.3.0/dallopay-seeker-v1.3-deck.pdf (also `docs/deck/`) |
-| **Demo video v1.3 (real Android 14 emulator, 2:48)** | https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.3.0/demo-video.mp4 (also `docs/demo-video.mp4`, subtitles `docs/demo-video.srt`) |
+| **Earlier demo video v1.3 (2:48)** | https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.3.0/demo-video.mp4 (also `docs/demo-video-v1.3.mp4`) |
 | **dApp Store package** | https://github.com/Xx1132/dallopay-seeker-mobile/tree/main/publishing |
 | **Privacy Policy / Terms** | https://github.com/Xx1132/dallopay-seeker-mobile/blob/main/docs/privacy-policy.md · https://github.com/Xx1132/dallopay-seeker-mobile/blob/main/docs/terms.md |
 | **Release page** | https://github.com/Xx1132/dallopay-seeker-mobile/releases/latest |
@@ -35,6 +37,10 @@ DalloPay Seeker turns a Seeker phone into a crypto checkout. The flow needs a ph
 1. **Scan.** The customer scans a merchant's DalloPay QR code with the camera, or taps an NFC sticker. The request is priced in Korean won or US dollars. Solana Pay `solana:` URLs and bare token addresses also work.
 2. **Check.** The app converts the fiat price to SOL or USDC at the live CoinGecko rate and locks the quote for 30 seconds. For any SPL token, "Scan before you buy" gives a 0–100 safety score with plain-language badges: mint and freeze authority, honeypot flag, top-10 holder share, pool liquidity, sell pressure, sharp price drops and the GeckoTerminal trust score. A slippage simulator estimates price impact against the deepest Solana pool.
 3. **Pay.** The customer pays from their own wallet (Seeker Wallet, Phantom, Solflare or the MWA fakewallet) with Mobile Wallet Adapter `signAndSendTransactions`. The order memo is recorded on-chain on Devnet and the app links to Solana Explorer.
+
+## New in v1.4: Best way to pay
+
+After Mobile Wallet Adapter connects, checkout reads the SPL tokens the wallet holds (on the payment network and the same address on mainnet; NFTs such as the SGT are skipped), asks the Rug-Pull Circuit Breaker about all of them for the bill in one batch (`POST /guard/batch`, parallel `GET /guard` as the fallback) and lists them SAFE / CAUTION / BLOCK, sorted by grade, whether the wallet covers the bill, direct settlement (USDC, then SOL) and the swap cost. The safest, cheapest token the wallet covers is marked Recommended; every blocked token keeps the one-tap USDC route. "Powered by CoinGecko API", worded and linked as CoinGecko's attribution guide asks, sits next to every price, pool and safety score, and a test fails the build if a data screen lacks it.
 
 ## The original idea: Pay-With-Anything + Rug-Pull Circuit Breaker
 
