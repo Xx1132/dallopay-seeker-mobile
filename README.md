@@ -9,7 +9,7 @@
   &nbsp;·&nbsp; <a href="publishing/config.yaml"><b>🏪 dApp Store Config</b></a>
   &nbsp;·&nbsp; <a href="SUBMISSION.md">Superteam submission</a>
 </p>
-<p align="center"><sub>APK checks: <a href="docs/apk-scan-v1.4.0.txt">0 CoinGecko keys in the APK</a> (CI + local re-scan, sha256 <code>27344d0b…</code>) · <a href="https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.4.0/launch-smoke.txt">launch smoke test on Android 14</a> · <a href="docs/seeker-verification-v1.4.0.txt">live Seeker checks</a> · <a href="https://github.com/Xx1132/dallopay-seeker-mobile/releases/tag/v1.4.0">release notes</a></sub></p>
+<p align="center"><sub>APK checks: <a href="docs/apk-scan-v1.4.0.txt">0 CoinGecko keys in the APK</a> (CI + local re-scan, sha256 <code>1f547c0f…</code>, signed with the DalloPay upload key) · <a href="https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.4.0/launch-smoke.txt">launch smoke test on Android 14</a> · <a href="docs/seeker-verification-v1.4.0.txt">live Seeker checks</a> · <a href="https://github.com/Xx1132/dallopay-seeker-mobile/releases/tag/v1.4.0">release notes</a></sub></p>
 
 **[Powered by CoinGecko API](https://www.coingecko.com/en/api/?utm_source=dallopay-seeker&utm_medium=referral)**: every price, pool and safety score in the app comes from these CoinGecko endpoints, called live through our Cloudflare Worker ([`proxy/`](proxy/src/index.js), the key never ships in the APK):
 
@@ -20,7 +20,7 @@
 | `GET /onchain/networks/solana/tokens/{mint}/top_holders` | top-10 holder share (Analyst plan; the hosted proxy runs a Demo key today, so the scorer uses `/info`'s holder distribution) |
 | `GET /onchain/networks/solana/new_pools` | the newest Solana launch, offered as the live "🔥" token the breaker blocks |
 
-The dApp Store package ([`publishing/`](publishing/)) passes every portal limit in `node publishing/check.mjs`; the portal submission itself needs the publisher's KYC, publisher wallet and release upload key (the v1.4.0 APK is signed with Expo's debug key until that key is added, see the [scan record](docs/apk-scan-v1.4.0.txt)).
+The dApp Store package ([`publishing/`](publishing/)) passes every portal limit in `node publishing/check.mjs`; the portal submission itself needs the publisher's KYC, publisher wallet and publisher wallet; the v1.4.0 APK is already signed with DalloPay's own upload key (certificate `CN=DalloPay Seeker`, SHA-256 `2420bb75…`, [scan record](docs/apk-scan-v1.4.0.txt)).
 
 <p align="center">
   <a href="https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.4.0/demo-video.mp4"><img src="docs/demo-poster-v1.4.jpg" width="720" alt="Demo video v1.4: a real Android 14 emulator running the v1.4.0 release APK"></a><br>
@@ -41,7 +41,7 @@ The dApp Store package ([`publishing/`](publishing/)) passes every portal limit 
 | 🪪 **SGT** (Seeker Genesis Token) | Sign-In With Solana through MWA, then a mainnet check with the official rule (Token-2022 `TokenGroupMember` + `MetadataPointer` → group `GT22s8…`). Holders get the VIP tier: **0 % DalloPay fee + priority settlement**. If the Worker's RPC is throttled, the phone reads the SGT itself. | [`lib/sgt.ts`](lib/sgt.ts), [`proxy/src/index.js`](proxy/src/index.js) · live: SGT holder → 1 SGT, non-holder → 0 ([record](docs/seeker-verification-v1.4.0.txt)) |
 | 🪙 **SKR** | Pay with SKR behind the Circuit Breaker (live: ALLOW 60/100 for $10, graded CAUTION), SKR price and target-rate alerts, and pay **`name.skr`** (AllDomains, resolved on mainnet before signing). | [`lib/domains.ts`](lib/domains.ts), [`components/token-recommendations.tsx`](components/token-recommendations.tsx) · live: `lorena.skr` → `CFqK…NLR4` |
 | 📶 **NFC** | Tap a DalloPay tag to pay: an `NDEF_DISCOVERED` intent cold-starts the app into checkout. Merchants write a ₩/$-priced request to any NDEF sticker. | [`lib/nfc.ts`](lib/nfc.ts), [`app.json`](app.json) intent filter · in the demo video |
-| 🏪 **dApp Store Ready** | Listing, icon, banner and five 1080×2400 screenshots in [`publishing/`](publishing/), release `1.4.0` / versionCode `5` pointing at the v1.4.0 APK (signed with Expo's debug key until the publisher's upload-key secret is added: [scan record](docs/apk-scan-v1.4.0.txt)); [`publishing/check.mjs`](publishing/check.mjs) checks every portal limit. | `node publishing/check.mjs` → all ok ([record](docs/seeker-verification-v1.4.0.txt)) |
+| 🏪 **dApp Store Ready** | Listing, icon, banner and five 1080×2400 screenshots in [`publishing/`](publishing/), release `1.4.0` / versionCode `5` pointing at the v1.4.0 APK, signed with DalloPay's upload key ([scan record](docs/apk-scan-v1.4.0.txt)); [`publishing/check.mjs`](publishing/check.mjs) checks every portal limit. | `node publishing/check.mjs` → all ok ([record](docs/seeker-verification-v1.4.0.txt)) |
 
 
 ---

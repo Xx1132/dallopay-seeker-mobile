@@ -51,7 +51,7 @@ The flow only works on a phone: camera, NFC, the wallet and the Seeker's own tok
 - **Checked:** `node publishing/check.mjs` passes every published portal limit (name ≤ 25 chars, short description ≤ 50, icon size and opaque background, banner size, 4–8 screenshots of one size under 3 MB, HTTPS Privacy Policy and Terms URLs).
 - **Policies:** [Privacy Policy](https://github.com/Xx1132/dallopay-seeker-mobile/blob/main/docs/privacy-policy.md) · [Terms of Use](https://github.com/Xx1132/dallopay-seeker-mobile/blob/main/docs/terms.md) · MIT license.
 - **Release pipeline:** GitHub Actions builds the APK from the tag (`tsc`, `expo lint`, tests, `gradlew assembleRelease` for arm64-v8a, armeabi-v7a and x86_64), scans the whole APK for keys, runs a launch smoke test on an Android 14 emulator, and only then publishes the release.
-- **What remains for the publisher:** the portal submission needs the publisher's account, KYC, a publisher wallet (which mints the App NFT) and the release upload key. Until that key is added as a CI secret, the v1.4.0 APK is signed with Expo's debug key ([scan record](https://github.com/Xx1132/dallopay-seeker-mobile/blob/main/docs/apk-scan-v1.4.0.txt)); a re-signed build from the same tag is the only change needed.
+- **What remains for the publisher:** the portal submission needs the publisher's account, KYC, a publisher wallet (which mints the App NFT) The release upload key is done: the v1.4.0 APK is signed with DalloPay's own upload key (`CN=DalloPay Seeker`, SHA-256 `2420bb75…`; [scan record](https://github.com/Xx1132/dallopay-seeker-mobile/blob/main/docs/apk-scan-v1.4.0.txt)).
 
 ---
 
@@ -60,7 +60,7 @@ The flow only works on a phone: camera, NFC, the wallet and the Seeker's own tok
 | | |
 |---|---|
 | **Demo video (2:55, real Android 14 emulator, v1.4.0 release APK, English narration)** | https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.4.0/demo-video.mp4 · subtitles https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.4.0/demo-video.srt |
-| **v1.4.0 APK (direct download)** | https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.4.0/dallopay-seeker.apk · sha256 `27344d0b1e9cbb1c14462e29470b3962e4cbb097112d6ed748784f32d7c4b12a` |
+| **v1.4.0 APK (direct download)** | https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.4.0/dallopay-seeker.apk · sha256 `1f547c0fc951637579fdfca55096f98ff9663f25a53d4531fbd64f1c49d166a6 (signed with the DalloPay upload key)` |
 | **APK checks** | Key scan: https://github.com/Xx1132/dallopay-seeker-mobile/blob/main/docs/apk-scan-v1.4.0.txt · launch smoke test: https://github.com/Xx1132/dallopay-seeker-mobile/releases/download/v1.4.0/launch-smoke.txt |
 | **Release page** | https://github.com/Xx1132/dallopay-seeker-mobile/releases/tag/v1.4.0 |
 | **Live Seeker checks (2026-12-12)** | https://github.com/Xx1132/dallopay-seeker-mobile/blob/main/docs/seeker-verification-v1.4.0.txt |

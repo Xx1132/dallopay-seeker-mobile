@@ -16,7 +16,7 @@ empty: the screen says it cannot cover the bill and marks nothing Recommended (t
 | Film | [`compose.py`](compose.py), job `film` of [`demo-recording.yml`](../../.github/workflows/demo-recording.yml) |
 
 This cut (2:55): clips from [demo recording run 48935599341](https://github.com/Xx1132/dallopay-seeker-mobile/actions/runs/48935599341)
-(2026-12-12, v1.4.0 APK `27344d0b…`): all nine scenes passed and the crash buffer is empty. The rug-pull pick was
+(2026-12-12, v1.4.0 APK `27344d0b…`, the debug-signed build of the same commit c501eb1 as the signed release `1f547c0f…`): all nine scenes passed and the crash buffer is empty. The rug-pull pick was
 `HORSE` (`5UzF2RKs…fMwvRV`, pool opened 05:23:28 UTC), which `/guard` scored 25 / 100. Phone footage is played faster
 than real time where the app waits for the network; the factor is printed under the phone.
 
